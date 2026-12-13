@@ -628,7 +628,7 @@
     }
 
     /* =========================================================================
-       LAYOUT GRID KHUSUS & HERO EMBLEMS FULL TANPA TEPIAN
+       LAYOUT GRID KHUSUS & HERO BANNER (DUKUNGAN FOTO SEKOLAH / DEWAN GURU)
        ========================================================================= */
     .grid-2 {
       display: grid;
@@ -657,6 +657,7 @@
       border: 1px solid rgba(37, 99, 235, 0.24);
       box-shadow: 0 20px 50px rgba(37, 99, 235, 0.09), 0 4px 16px rgba(15, 23, 42, 0.04);
       margin-bottom: 26px;
+      transition: var(--transition);
     }
 
     .hero-card::after {
@@ -669,6 +670,99 @@
       border-radius: 50%;
       background: radial-gradient(circle, rgba(6, 182, 212, 0.16), transparent 68%);
       pointer-events: none;
+    }
+
+    .hero-card.has-bg-photo::after {
+      display: none;
+    }
+
+    .hero-bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 25%;
+      z-index: 0;
+      display: none;
+    }
+
+    .hero-card.has-bg-photo .hero-bg-img {
+      display: block;
+    }
+
+    .hero-bg-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      display: none;
+      background: linear-gradient(
+        102deg,
+        rgba(15, 23, 42, 0.86) 0%,
+        rgba(15, 23, 42, 0.68) 52%,
+        rgba(15, 23, 42, 0.26) 100%
+      );
+    }
+
+    .hero-card.has-bg-photo .hero-bg-overlay {
+      display: block;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-card.has-bg-photo .hero-title {
+      color: #ffffff;
+      text-shadow: 0 2px 14px rgba(15, 23, 42, 0.45);
+    }
+
+    .hero-card.has-bg-photo .hero-title span {
+      background: linear-gradient(135deg, #60a5fa, #22d3ee);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: #38bdf8;
+    }
+
+    .hero-card.has-bg-photo .hero-sub {
+      color: #e2e8f0;
+      text-shadow: 0 1px 8px rgba(15, 23, 42, 0.4);
+    }
+
+    .hero-card.has-bg-photo .badge-accent {
+      background: rgba(37, 99, 235, 0.38);
+      color: #dbeafe;
+      border-color: rgba(147, 197, 253, 0.55);
+      backdrop-filter: blur(8px);
+    }
+
+    .hero-card.has-bg-photo .btn-accent-soft {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.38);
+      color: #ffffff;
+      backdrop-filter: blur(8px);
+    }
+
+    .hero-card.has-bg-photo .btn-accent-soft:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .hero-card.has-bg-photo .btn-outline {
+      background: rgba(15, 23, 42, 0.42);
+      border-color: rgba(255, 255, 255, 0.34);
+      color: #ffffff;
+      backdrop-filter: blur(8px);
+    }
+
+    .hero-card.has-bg-photo .btn-outline:hover {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
+    .hero-card.has-bg-photo .hero-emblem-box img {
+      filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45));
     }
 
     .hero-emblems {
@@ -806,6 +900,7 @@
       margin-bottom: 14px;
       text-align: center;
       transition: var(--transition);
+      overflow: hidden;
     }
 
     .logo-preview-stage:hover {
@@ -1160,6 +1255,13 @@
       .search-box {
         max-width: 100%;
       }
+      .hero-bg-overlay {
+        background: linear-gradient(
+          180deg,
+          rgba(15, 23, 42, 0.72) 0%,
+          rgba(15, 23, 42, 0.85) 100%
+        );
+      }
     }
   </style>
 </head>
@@ -1289,22 +1391,26 @@
              1. VIEW: BERANDA UTAMA
              ================================================================= -->
         <section id="view-beranda" class="view-section active">
-          <div class="hero-card">
-            <div class="hero-emblems" id="hero-emblems-row" style="display:none;">
-              <div class="hero-emblem-box" id="hero-logo-kab-box" style="display:none;" title="Logo Kabupaten Ogan Komering Ulu">
-                <img id="hero-logo-kab-img" alt="" onerror="handleLogoImgError(this, 'LOGO_KABUPATEN')">
+          <div class="hero-card" id="hero-card-container">
+            <img class="hero-bg-img" id="hero-bg-img" alt="" onerror="handleLogoImgError(this, 'HERO_BG')">
+            <div class="hero-bg-overlay"></div>
+            <div class="hero-content">
+              <div class="hero-emblems" id="hero-emblems-row" style="display:none;">
+                <div class="hero-emblem-box" id="hero-logo-kab-box" style="display:none;" title="Logo Kabupaten Ogan Komering Ulu">
+                  <img id="hero-logo-kab-img" alt="" onerror="handleLogoImgError(this, 'LOGO_KABUPATEN')">
+                </div>
+                <div class="hero-emblem-box" id="hero-logo-sek-box" style="display:none;" title="Logo SD Negeri 50 OKU">
+                  <img id="hero-logo-sek-img" alt="" onerror="handleLogoImgError(this, 'LOGO_SEKOLAH')">
+                </div>
               </div>
-              <div class="hero-emblem-box" id="hero-logo-sek-box" style="display:none;" title="Logo SD Negeri 50 OKU">
-                <img id="hero-logo-sek-img" alt="" onerror="handleLogoImgError(this, 'LOGO_SEKOLAH')">
+              <span class="badge badge-accent" id="hero-badge">Kabupaten Ogan Komering Ulu</span>
+              <h1 class="hero-title" id="hero-title">Selamat Datang di <span>SD Negeri 50 OKU</span></h1>
+              <p class="hero-sub" id="hero-tagline">Cerdas, Berkarakter, Berprestasi, dan Berakhlak Mulia — Mewujudkan Generasi Emas Ogan Komering Ulu.</p>
+              <div class="hero-actions">
+                <button class="btn btn-primary" onclick="navigateTo('ppdb')">Daftar PPDB Online</button>
+                <button class="btn btn-accent-soft" onclick="navigateTo('kelulusan')">Cek Kelulusan Siswa</button>
+                <button class="btn btn-outline" onclick="navigateTo('profil')">Jelajahi Profil Sekolah</button>
               </div>
-            </div>
-            <span class="badge badge-accent" id="hero-badge">Kabupaten Ogan Komering Ulu</span>
-            <h1 class="hero-title" id="hero-title">Selamat Datang di <span>SD Negeri 50 OKU</span></h1>
-            <p class="hero-sub" id="hero-tagline">Cerdas, Berkarakter, Berprestasi, dan Berakhlak Mulia — Mewujudkan Generasi Emas Ogan Komering Ulu.</p>
-            <div class="hero-actions">
-              <button class="btn btn-primary" onclick="navigateTo('ppdb')">Daftar PPDB Online</button>
-              <button class="btn btn-accent-soft" onclick="navigateTo('kelulusan')">Cek Kelulusan Siswa</button>
-              <button class="btn btn-outline" onclick="navigateTo('profil')">Jelajahi Profil Sekolah</button>
             </div>
           </div>
 
@@ -1788,7 +1894,7 @@
             <div>
               <span class="badge badge-accent" style="margin-bottom:6px;">Mode Operator Terproteksi</span>
               <h1 class="section-title">Panel Admin SD Negeri 50 OKU</h1>
-              <p class="section-desc">Kelola seluruh konten portal, logo resmi, verifikasi PPDB, kelulusan, dan pesan buku tamu.</p>
+              <p class="section-desc">Kelola seluruh konten portal, logo &amp; foto banner beranda, verifikasi PPDB, kelulusan, dan pesan buku tamu.</p>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
               <button class="btn btn-outline btn-sm" onclick="refreshAdminSummary()">Refresh Ringkasan</button>
@@ -1824,7 +1930,7 @@
           <!-- Admin Module Navigation Tabs -->
           <div class="pill-group" style="margin-bottom:20px;" id="admin-tab-pills">
             <button class="pill-btn active" onclick="switchAdminTab('ppdb', this)">Verifikasi PPDB</button>
-            <button class="pill-btn" onclick="switchAdminTab('logo', this)">Upload Logo Sekolah &amp; Kab</button>
+            <button class="pill-btn" onclick="switchAdminTab('logo', this)">Logo &amp; Banner Beranda</button>
             <button class="pill-btn" onclick="switchAdminTab('pertumbuhan', this)">Pertumbuhan Murid</button>
             <button class="pill-btn" onclick="switchAdminTab('bukutamu', this)">Buku Tamu</button>
             <button class="pill-btn" onclick="switchAdminTab('kelulusan', this)">Data Kelulusan</button>
@@ -1933,7 +2039,7 @@
        Tempel URL Web App (/exec) Anda di bawah ini agar semua pengunjung di
        Vercel/GitHub Pages otomatis terhubung ke Google Sheets tanpa perlu pengaturan manual.
        ----------------------------------------------------------------------- */
-    var DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyqPuiioE32j6K715iZ8DE-Rm7-dr4Aa-zqyLpQ8IyAh7CA5_TrL-THHq8IREvAWY0Jqw/exec';
+    var DEFAULT_GAS_API_URL = '';
 
     function resolveInitialGasApiUrl_() {
       if (DEFAULT_GAS_API_URL && String(DEFAULT_GAS_API_URL).trim() !== '') {
@@ -2480,7 +2586,7 @@
     }
 
     /* -----------------------------------------------------------------------
-       MANAJEMEN LOGO SEKOLAH & KABUPATEN (ANTI-BROKEN IMAGE + DRIVE FALLBACK)
+       MANAJEMEN LOGO & FOTO BACKGROUND BANNER (ANTI-BROKEN IMAGE + DRIVE FALLBACK)
        ----------------------------------------------------------------------- */
     function getProfilField(key, fallback) {
       var item = APP.profilMap[key];
@@ -2493,9 +2599,11 @@
     function getLogoUrls() {
       var rawSekolah = getProfilField('LOGO_SEKOLAH', '');
       var rawKab = getProfilField('LOGO_KABUPATEN', '');
+      var rawHeroBg = getProfilField('HERO_BG', '');
       return {
         sekolah: APP.resolvedLogoCache['LOGO_SEKOLAH'] || rawSekolah,
-        kabupaten: APP.resolvedLogoCache['LOGO_KABUPATEN'] || rawKab
+        kabupaten: APP.resolvedLogoCache['LOGO_KABUPATEN'] || rawKab,
+        heroBg: APP.resolvedLogoCache['HERO_BG'] || rawHeroBg
       };
     }
 
@@ -2523,6 +2631,11 @@
         var boxSek = document.getElementById('hero-logo-sek-box');
         if (boxSek) {
           boxSek.style.display = 'none';
+        }
+      } else if (imgEl.id === 'hero-bg-img') {
+        var heroCard = document.getElementById('hero-card-container');
+        if (heroCard) {
+          heroCard.classList.remove('has-bg-photo');
         }
       }
     }
@@ -2566,6 +2679,7 @@
       var logos = getLogoUrls();
       var urlSekolah = logos.sekolah;
       var urlKab = logos.kabupaten;
+      var urlHeroBg = logos.heroBg;
 
       // 1. Navbar Logo Kabupaten
       var navKabWrap = document.getElementById('nav-logo-kab-wrap');
@@ -2632,6 +2746,28 @@
         } else {
           heroSekBox.style.display = 'none';
           heroSekImg.removeAttribute('src');
+        }
+      }
+
+      // 4. Hero Background Photo (Foto Gedung Sekolah / Dewan Guru)
+      var heroCard = document.getElementById('hero-card-container');
+      var heroBgImg = document.getElementById('hero-bg-img');
+      if (heroCard && heroBgImg) {
+        if (urlHeroBg) {
+          var focusPos = (APP.profilMap['HERO_BG'] && APP.profilMap['HERO_BG'].subInfo)
+            ? String(APP.profilMap['HERO_BG'].subInfo).trim()
+            : 'center 25%';
+          if (focusPos.indexOf('center') === -1 && focusPos.indexOf('%') === -1 && focusPos.indexOf('top') === -1 && focusPos.indexOf('bottom') === -1) {
+            focusPos = 'center 25%';
+          }
+          heroBgImg.style.objectPosition = focusPos;
+          if (heroBgImg.getAttribute('src') !== urlHeroBg) {
+            heroBgImg.setAttribute('src', urlHeroBg);
+          }
+          heroCard.classList.add('has-bg-photo');
+        } else {
+          heroCard.classList.remove('has-bg-photo');
+          heroBgImg.removeAttribute('src');
         }
       }
     }
@@ -4062,7 +4198,7 @@
     }
 
     /* -----------------------------------------------------------------------
-       11. PANEL ADMIN / OPERATOR SEKOLAH (LOGIN, UPLOAD LOGO & CRUD)
+       11. PANEL ADMIN / OPERATOR SEKOLAH (LOGIN, UPLOAD LOGO/BANNER & CRUD)
        ----------------------------------------------------------------------- */
     function handleAdminLogin() {
       var pin = getVal('input-admin-pin');
@@ -4386,8 +4522,38 @@
         var kabPreview = logos.kabupaten
           ? '<img src="' + esc(logos.kabupaten) + '" alt="Logo Kabupaten OKU" style="max-height:110px;max-width:110px;object-fit:contain;margin-bottom:8px;">'
           : '<div style="color:var(--text-dim);font-size:0.84rem;">Belum ada Logo Kabupaten OKU diunggah</div>';
+        var heroBgFocus = (APP.profilMap['HERO_BG'] && APP.profilMap['HERO_BG'].subInfo)
+          ? String(APP.profilMap['HERO_BG'].subInfo).trim()
+          : 'center 25%';
+        var heroBgPreview = logos.heroBg
+          ? '<img src="' + esc(logos.heroBg) + '" alt="Foto Background Banner" style="width:100%;height:175px;object-fit:cover;object-position:' + esc(heroBgFocus) + ';border-radius:10px;margin-bottom:8px;">'
+          : '<div style="color:var(--text-dim);font-size:0.84rem;">Menggunakan latar gradasi biru futuristik bawaan (belum ada foto gedung/dewan guru)</div>';
 
         container.innerHTML =
+          '<div class="glass-card" style="margin-bottom:20px;border-color:var(--accent-border);">' +
+          '<span class="badge badge-accent" style="margin-bottom:10px;">Foto Latar Banner Utama (Beranda)</span>' +
+          '<h3 style="font-size:1.15rem;margin-bottom:6px;">Foto Gedung Sekolah atau Foto Dewan Guru</h3>' +
+          '<p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:14px;">Foto ini akan tampil sebagai latar belakang banner utama di halaman Beranda dengan efek gradasi gelap transparan agar tulisan tetap tajam terbaca.</p>' +
+          '<div class="logo-preview-stage" id="preview-stage-HERO_BG" style="min-height:190px;padding:12px;">' + heroBgPreview + '</div>' +
+          '<div class="grid-2" style="gap:14px;">' +
+          '<div class="form-group" style="margin-bottom:8px;"><label class="form-label">1. Unggah File Foto (JPG / PNG / WebP, Maks 4MB)</label>' +
+          '<input type="file" class="form-control" accept="image/*" onchange="handleHeroBgFileSelected(this)"></div>' +
+          '<div class="form-group" style="margin-bottom:8px;"><label class="form-label">2. Posisi Fokus Pemotongan Foto</label>' +
+          '<div style="display:flex;gap:8px;"><select class="form-control" id="focus-select-HERO_BG">' +
+          '<option value="center 22%"' + (heroBgFocus === 'center 22%' || heroBgFocus === 'center 25%' ? ' selected' : '') + '>Fokus Atas / Wajah (Cocok untuk Foto Dewan Guru)</option>' +
+          '<option value="center center"' + (heroBgFocus === 'center center' ? ' selected' : '') + '>Fokus Tengah (Cocok untuk Foto Gedung Sekolah)</option>' +
+          '<option value="center 75%"' + (heroBgFocus === 'center 75%' ? ' selected' : '') + '>Fokus Bawah</option>' +
+          '</select>' +
+          (logos.heroBg ? '<button type="button" class="btn btn-outline btn-sm" onclick="updateHeroBgFocusOnly()">Terapkan</button>' : '') +
+          '</div></div>' +
+          '</div>' +
+          '<div class="form-group" style="margin-top:6px;"><label class="form-label">3. Atau Tempel URL Gambar Eksternal / Google Drive</label>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;"><input type="text" class="form-control" style="flex:1;min-width:220px;" id="url-input-HERO_BG" value="' + esc(logos.heroBg.indexOf('data:') === 0 ? '' : logos.heroBg) + '" placeholder="https://...">' +
+          '<button class="btn btn-primary btn-sm" onclick="submitLogoUrlAdmin(\'HERO_BG\')">Simpan URL Foto</button>' +
+          (logos.heroBg ? '<button class="btn btn-danger btn-sm" onclick="clearLogoAdmin(\'HERO_BG\')">Hapus Foto Banner</button>' : '') +
+          '</div></div>' +
+          '</div>' +
+
           '<div class="grid-2">' +
           '<div class="glass-card">' +
           '<span class="badge badge-accent" style="margin-bottom:10px;">Logo Identitas Utama</span>' +
@@ -4549,7 +4715,7 @@
         html += '<th>Key</th><th>Judul</th><th>Konten</th><th>Sub Info</th><th>Aksi</th></tr></thead><tbody>';
         for (var pf = 0; pf < items.length; pf++) {
           var prf = items[pf];
-          var previewKonten = String(prf.konten || '').indexOf('data:image') === 0 ? '[Gambar Logo Tersimpan]' : prf.konten;
+          var previewKonten = String(prf.konten || '').indexOf('data:image') === 0 ? '[Gambar Tersimpan]' : prf.konten;
           html += '<tr>' +
             '<td><strong>' + esc(prf.key) + '</strong></td>' +
             '<td>' + esc(prf.judul) + '</td>' +
@@ -4562,6 +4728,131 @@
 
       html += '</tbody></table></div>';
       container.innerHTML = html;
+    }
+
+    /* -----------------------------------------------------------------------
+       UPLOAD FOTO BACKGROUND BANNER BERANDA (GEDUNG SEKOLAH / DEWAN GURU)
+       ----------------------------------------------------------------------- */
+    function handleHeroBgFileSelected(inputEl) {
+      if (!inputEl || !inputEl.files || !inputEl.files[0]) {
+        return;
+      }
+      var file = inputEl.files[0];
+      if (file.size > 4 * 1024 * 1024) {
+        showToast('Ukuran file foto maksimal 4 MB.', 'error');
+        inputEl.value = '';
+        return;
+      }
+
+      var focusPos = getVal('focus-select-HERO_BG') || 'center 22%';
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        var rawDataUrl = String(e.target.result || '');
+        var img = new Image();
+        img.onload = function() {
+          var maxW = 960;
+          var w = img.width;
+          var h = img.height;
+          if (w > maxW) {
+            h = Math.round((h * maxW) / w);
+            w = maxW;
+          }
+          var canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          var ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+
+          // Kompres bertahap ke JPEG agar selalu muat di sel Google Sheets (<= 46.000 karakter)
+          var quality = 0.78;
+          var optimizedDataUrl = canvas.toDataURL('image/jpeg', quality);
+          while (optimizedDataUrl.length > 46000 && quality > 0.35) {
+            quality -= 0.08;
+            optimizedDataUrl = canvas.toDataURL('image/jpeg', quality);
+          }
+          var base64Only = optimizedDataUrl.split(',')[1] || '';
+
+          var stage = document.getElementById('preview-stage-HERO_BG');
+          if (stage) {
+            stage.innerHTML = '<img src="' + optimizedDataUrl + '" alt="Preview Banner" style="width:100%;height:175px;object-fit:cover;object-position:' + esc(focusPos) + ';border-radius:10px;margin-bottom:8px;">' +
+              '<div style="font-size:0.8rem;color:var(--accent);font-weight:700;">Menyimpan foto banner ke Google Sheets &amp; Drive...</div>';
+          }
+
+          if (!hasBackendConnection()) {
+            APP.profilMap['HERO_BG'] = { key: 'HERO_BG', judul: 'Foto Background Banner Beranda', konten: optimizedDataUrl, subInfo: focusPos };
+            applyLogosToUI();
+            renderAdminWorkspace();
+            showToast('Foto background banner diperbarui (Mode Pratinjau).');
+            return;
+          }
+
+          // Gunakan saveProfilSekolahAdmin langsung agar kompatibel dengan code.gs versi lama maupun baru
+          runGas('saveProfilSekolahAdmin', [APP.adminPin, {
+            key: 'HERO_BG',
+            judul: 'Foto Background Banner Beranda',
+            konten: optimizedDataUrl,
+            subInfo: focusPos
+          }], function(res) {
+            if (!res || !res.success) {
+              // Fallback ke uploadLogoSekolahAdmin jika diperlukan
+              runGas('uploadLogoSekolahAdmin', [APP.adminPin, {
+                jenisLogo: 'HERO_BG',
+                base64Data: base64Only,
+                mimeType: 'image/jpeg',
+                fileName: file.name,
+                focusPosition: focusPos
+              }], function(res2) {
+                if (!res2 || !res2.success) {
+                  showToast((res2 && res2.message) ? res2.message : 'Gagal menyimpan foto banner.', 'error');
+                  renderAdminWorkspace();
+                  return;
+                }
+                if (res2.data) {
+                  APP.profilMap['HERO_BG'] = res2.data;
+                  APP.resolvedLogoCache['HERO_BG'] = res2.data.konten;
+                }
+                applyLogosToUI();
+                renderAdminWorkspace();
+                showToast('Foto background banner berhasil dipasang!');
+              });
+              return;
+            }
+            if (res.data) {
+              APP.profilMap['HERO_BG'] = res.data;
+              APP.resolvedLogoCache['HERO_BG'] = res.data.konten;
+            }
+            applyLogosToUI();
+            renderAdminWorkspace();
+            showToast('Foto background banner berhasil dipasang di Beranda!');
+          }, function(errMsg) {
+            showToast(errMsg, 'error');
+            renderAdminWorkspace();
+          });
+        };
+        img.src = rawDataUrl;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function updateHeroBgFocusOnly() {
+      var focusPos = getVal('focus-select-HERO_BG') || 'center 22%';
+      var currentKonten = getProfilField('HERO_BG', '');
+      if (!currentKonten) {
+        return;
+      }
+      runGas('saveProfilSekolahAdmin', [APP.adminPin, {
+        key: 'HERO_BG',
+        judul: 'Foto Background Banner Beranda',
+        konten: currentKonten,
+        subInfo: focusPos
+      }], function(res) {
+        if (res && res.success) {
+          APP.profilMap['HERO_BG'] = res.data;
+          applyLogosToUI();
+          renderAdminWorkspace();
+          showToast('Posisi fokus foto banner diperbarui.');
+        }
+      });
     }
 
     /* -----------------------------------------------------------------------
@@ -4649,18 +4940,26 @@
     function submitLogoUrlAdmin(jenisLogo) {
       var urlVal = getVal('url-input-' + jenisLogo);
       if (!urlVal) {
-        showToast('Masukkan URL gambar logo terlebih dahulu.', 'error');
+        showToast('Masukkan URL gambar terlebih dahulu.', 'error');
         return;
       }
-      var judul = (jenisLogo === 'LOGO_SEKOLAH') ? 'Logo Resmi SD Negeri 50 OKU' : 'Logo Kabupaten Ogan Komering Ulu';
+      var judul = 'Logo Resmi SD Negeri 50 OKU';
+      var subInfo = 'URL Eksternal';
+      if (jenisLogo === 'LOGO_KABUPATEN') {
+        judul = 'Logo Kabupaten Ogan Komering Ulu';
+      } else if (jenisLogo === 'HERO_BG') {
+        judul = 'Foto Background Banner Beranda';
+        subInfo = getVal('focus-select-HERO_BG') || 'center 22%';
+      }
+
       runGas('saveProfilSekolahAdmin', [APP.adminPin, {
         key: jenisLogo,
         judul: judul,
         konten: urlVal,
-        subInfo: 'URL Eksternal'
+        subInfo: subInfo
       }], function(res) {
         if (!res || !res.success) {
-          showToast((res && res.message) ? res.message : 'Gagal menyimpan URL logo.', 'error');
+          showToast((res && res.message) ? res.message : 'Gagal menyimpan URL gambar.', 'error');
           return;
         }
         delete APP.resolvedLogoCache[jenisLogo];
@@ -4674,8 +4973,14 @@
     }
 
     function clearLogoAdmin(jenisLogo) {
-      showConfirmModal('Hapus Logo', 'Apakah Anda yakin ingin menghapus logo ini dari tampilan website?', function() {
-        var judul = (jenisLogo === 'LOGO_SEKOLAH') ? 'Logo Resmi SD Negeri 50 OKU' : 'Logo Kabupaten Ogan Komering Ulu';
+      var label = (jenisLogo === 'HERO_BG') ? 'Foto Background Banner' : 'Logo';
+      showConfirmModal('Hapus ' + label, 'Apakah Anda yakin ingin menghapus ' + label.toLowerCase() + ' ini dari tampilan website?', function() {
+        var judul = 'Logo Resmi SD Negeri 50 OKU';
+        if (jenisLogo === 'LOGO_KABUPATEN') {
+          judul = 'Logo Kabupaten Ogan Komering Ulu';
+        } else if (jenisLogo === 'HERO_BG') {
+          judul = 'Foto Background Banner Beranda';
+        }
         runGas('saveProfilSekolahAdmin', [APP.adminPin, {
           key: jenisLogo,
           judul: judul,
@@ -4687,7 +4992,7 @@
             delete APP.profilMap[jenisLogo];
             applyLogosToUI();
             renderAdminWorkspace();
-            showToast('Logo berhasil dihapus.');
+            showToast(label + ' berhasil dihapus.');
           }
         });
       });
