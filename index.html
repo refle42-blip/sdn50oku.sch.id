@@ -1276,10 +1276,10 @@
     <!-- MAIN CONTENT -->
     <main class="main-content">
       <div class="container">
-        <!-- Banner Mode Preview Canvas (Otomatis muncul jika di luar Apps Script) -->
+        <!-- Banner Mode Preview / Koneksi GitHub Pages ke Google Apps Script -->
         <div class="preview-banner" id="canvas-preview-banner">
-          <span><strong>Mode Pratinjau UI:</strong> Database Google Sheets akan terhubung otomatis saat aplikasi ini di-deploy melalui Google Apps Script.</span>
-          <span class="badge badge-warning">Preview Mode</span>
+          <span><strong>Belum Terhubung ke Database:</strong> Tempel URL Web App Google Apps Script (<code>/exec</code>) agar portal GitHub Pages terhubung langsung ke Google Sheets.</span>
+          <button class="btn btn-primary btn-sm" onclick="openGasConfigModal()">Hubungkan Server</button>
         </div>
 
         <!-- =================================================================
@@ -1926,10 +1926,20 @@
        ======================================================================= -->
   <script>
     /* -----------------------------------------------------------------------
+       KONFIGURASI KONEKSI SERVER GOOGLE APPS SCRIPT (OPSIONAL UNTUK GITHUB PAGES)
+       Tempel URL Web App (/exec) Anda di bawah ini agar semua pengunjung di
+       GitHub Pages otomatis terhubung ke Google Sheets tanpa perlu pengaturan manual.
+       ----------------------------------------------------------------------- */
+    var DEFAULT_GAS_API_URL = '';
+
+    /* -----------------------------------------------------------------------
        STATE GLOBAL APLIKASI
        ----------------------------------------------------------------------- */
     var APP = {
       isGasEnv: (typeof google !== 'undefined' && google.script && google.script.run),
+      gasApiUrl: DEFAULT_GAS_API_URL || (function() {
+        try { return localStorage.getItem('SDN50OKU_GAS_URL') || ''; } catch (e) { return ''; }
+      })(),
       currentView: 'beranda',
       profilMap: {},
       profilList: [],
@@ -1962,11 +1972,15 @@
       confirmCallback: null
     };
 
+    function hasBackendConnection() {
+      return Boolean(APP.isGasEnv || APP.gasApiUrl);
+    }
+
     /* -----------------------------------------------------------------------
-       HELPER SAFE GAS RUNNER, ESCAPE HTML, TOAST & MODAL
+       HELPER SAFE GAS RUNNER (NATIVE APPS SCRIPT + FETCH API GITHUB PAGES)
        ----------------------------------------------------------------------- */
     function runGas(methodName, argsArray, onSuccess, onError) {
-      if (typeof google !== 'undefined' && google.script && google.script.run) {
+      if (APP.isGasEnv) {
         try {
           var runner = google.script.run
             .withSuccessHandler(function(res) {
@@ -1984,21 +1998,88 @@
             });
           if (typeof runner[methodName] === 'function') {
             runner[methodName].apply(runner, argsArray || []);
-          } else {
-            if (typeof onError === 'function') {
-              onError('Fungsi backend "' + methodName + '" tidak ditemukan.');
-            }
+          } else if (typeof onError === 'function') {
+            onError('Fungsi backend "' + methodName + '" tidak ditemukan.');
           }
         } catch (ex) {
           if (typeof onError === 'function') {
             onError(String(ex.message || ex));
           }
         }
-      } else {
-        if (typeof onError === 'function') {
-          onError('Mode Pratinjau: Hubungkan ke Google Apps Script untuk memuat data Spreadsheet.');
-        }
+        return;
       }
+
+      if (APP.gasApiUrl) {
+        fetch(APP.gasApiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: methodName,
+            args: argsArray || []
+          })
+        })
+          .then(function(response) {
+            if (!response.ok) {
+              throw new Error('HTTP ' + response.status + ' saat menghubungi server Apps Script.');
+            }
+            return response.json();
+          })
+          .then(function(data) {
+            if (typeof onSuccess === 'function') {
+              onSuccess(data);
+            }
+          })
+          .catch(function(err) {
+            var msg = (err && err.message) ? String(err.message) : 'Gagal terhubung ke URL Web App Google Apps Script.';
+            if (typeof onError === 'function') {
+              onError(msg);
+            } else {
+              showToast(msg, 'error');
+            }
+          });
+        return;
+      }
+
+      if (typeof onError === 'function') {
+        onError('Server Google Apps Script belum dihubungkan. Klik tombol "Hubungkan Server" di bagian atas.');
+      }
+    }
+
+    function openGasConfigModal() {
+      var html =
+        '<p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:14px;">' +
+        'Salin URL Web App berakhiran <code>/exec</code> dari menu <strong>Deploy &gt; Manage deployments</strong> di Google Apps Script, lalu tempel di bawah ini:' +
+        '</p>' +
+        '<form onsubmit="event.preventDefault(); saveGasApiUrl();">' +
+        '<div class="form-group">' +
+        '<label class="form-label" for="input-gas-url">URL Web App Google Apps Script</label>' +
+        '<input type="url" class="form-control" id="input-gas-url" value="' + esc(APP.gasApiUrl) + '" placeholder="https://script.google.com/macros/s/.../exec" required>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+        '<button type="button" class="btn btn-outline btn-sm" onclick="closeModal(\'modal-generic\')">Batal</button>' +
+        '<button type="submit" class="btn btn-primary btn-sm">Simpan &amp; Hubungkan</button>' +
+        '</div>' +
+        '</form>';
+      openGenericModal('Hubungkan Server Google Sheets', html);
+    }
+
+    function saveGasApiUrl() {
+      var url = getVal('input-gas-url');
+      if (!url || url.indexOf('script.google.com') === -1) {
+        showToast('Masukkan URL Web App Google Apps Script yang valid (https://script.google.com/.../exec).', 'error');
+        return;
+      }
+      APP.gasApiUrl = url;
+      try {
+        localStorage.setItem('SDN50OKU_GAS_URL', url);
+      } catch (e) {}
+      var banner = document.getElementById('canvas-preview-banner');
+      if (banner) {
+        banner.style.display = 'none';
+      }
+      closeModal('modal-generic');
+      showToast('URL Server tersimpan! Memuat data dari Google Sheets...');
+      loadInitialData();
     }
 
     function esc(str) {
@@ -2356,18 +2437,21 @@
         homePrestasiWrap.innerHTML = buildSkeletonCards(3);
       }
 
-      if (!APP.isGasEnv) {
-        var banner = document.getElementById('canvas-preview-banner');
+      var banner = document.getElementById('canvas-preview-banner');
+      if (!hasBackendConnection()) {
         if (banner) {
           banner.style.display = 'flex';
         }
         if (homeBeritaWrap) {
-          homeBeritaWrap.innerHTML = buildEmptyState('Menunggu Koneksi Spreadsheet', 'Jalankan aplikasi ini melalui URL Web App Google Apps Script setelah menjalankan setup.gs.');
+          homeBeritaWrap.innerHTML = buildEmptyState('Menunggu Koneksi Spreadsheet', 'Klik tombol "Hubungkan Server" di atas dan masukkan URL Web App Google Apps Script (/exec).');
         }
         if (homePrestasiWrap) {
-          homePrestasiWrap.innerHTML = buildEmptyState('Menunggu Koneksi Spreadsheet', 'Data prestasi siswa akan otomatis dimuat dari sheet Prestasi_Ekskul.');
+          homePrestasiWrap.innerHTML = buildEmptyState('Menunggu Koneksi Spreadsheet', 'Data prestasi siswa akan otomatis dimuat setelah server Google Apps Script terhubung.');
         }
         return;
+      }
+      if (banner) {
+        banner.style.display = 'none';
       }
 
       runGas('getInitialPortalData', [], function(res) {
@@ -3627,7 +3711,7 @@
         return;
       }
 
-      if (!APP.isGasEnv) {
+      if (!hasBackendConnection()) {
         APP.adminPin = pin;
         APP.adminLoggedIn = true;
         closeModal('modal-admin-login');
@@ -3641,7 +3725,7 @@
           mobWrap.style.display = 'block';
         }
         navigateTo('admin');
-        showToast('Masuk Panel Admin (Mode Pratinjau UI).');
+        showToast('Masuk Panel Admin (Mode Pratinjau Lokal).');
         return;
       }
 
@@ -4166,7 +4250,7 @@
               '<div style="font-size:0.8rem;color:var(--accent);font-weight:700;">Mengunggah ke Google Drive &amp; menyinkronkan...</div>';
           }
 
-          if (!APP.isGasEnv) {
+          if (!hasBackendConnection()) {
             APP.profilMap[jenisLogo] = { key: jenisLogo, judul: jenisLogo, konten: optimizedDataUrl, subInfo: 'Preview Lokal' };
             applyLogosToUI();
             renderAdminWorkspace();
