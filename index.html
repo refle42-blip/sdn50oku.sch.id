@@ -1278,8 +1278,11 @@
       <div class="container">
         <!-- Banner Mode Preview / Koneksi GitHub Pages ke Google Apps Script -->
         <div class="preview-banner" id="canvas-preview-banner">
-          <span><strong>Belum Terhubung ke Database:</strong> Tempel URL Web App Google Apps Script (<code>/exec</code>) agar portal GitHub Pages terhubung langsung ke Google Sheets.</span>
-          <button class="btn btn-primary btn-sm" onclick="openGasConfigModal()">Hubungkan Server</button>
+          <span id="preview-banner-text"><strong>Belum Terhubung ke Database:</strong> Tempel URL Web App Google Apps Script (<code>/exec</code>) agar portal GitHub Pages terhubung langsung ke Google Sheets.</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0;">
+            <button class="btn btn-outline btn-sm" onclick="loadInitialData()">Coba Lagi</button>
+            <button class="btn btn-primary btn-sm" onclick="openGasConfigModal()">Atur Server</button>
+          </div>
         </div>
 
         <!-- =================================================================
@@ -1976,8 +1979,84 @@
       return Boolean(APP.isGasEnv || APP.gasApiUrl);
     }
 
+    var PUBLIC_GET_METHODS = {
+      getInitialPortalData: true,
+      getPertumbuhanMuridList: true,
+      resolveDriveImageBase64: true,
+      getGtkList: true,
+      getBeritaList: true,
+      getPrestasiEkskulList: true,
+      getGaleriList: true,
+      getDokumenList: true,
+      cekKelulusanSiswa: true,
+      cekStatusPpdb: true
+    };
+
+    function showConnectionBanner(htmlMessage) {
+      var banner = document.getElementById('canvas-preview-banner');
+      var textEl = document.getElementById('preview-banner-text');
+      if (textEl && htmlMessage) {
+        textEl.innerHTML = htmlMessage;
+      }
+      if (banner) {
+        banner.style.display = 'flex';
+      }
+    }
+
+    function jsonpGasRequest_(baseUrl, queryParams, onSuccess, onError) {
+      var cbName = '_gasCb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+      var script = document.createElement('script');
+      var finished = false;
+
+      function cleanup() {
+        clearTimeout(timer);
+        try {
+          delete window[cbName];
+        } catch (e) {
+          window[cbName] = undefined;
+        }
+        if (script && script.parentNode) {
+          script.parentNode.removeChild(script);
+        }
+      }
+
+      var timer = setTimeout(function() {
+        if (!finished) {
+          finished = true;
+          cleanup();
+          if (typeof onError === 'function') {
+            onError('Koneksi timeout saat menghubungi server Google Apps Script.');
+          }
+        }
+      }, 15000);
+
+      window[cbName] = function(data) {
+        if (!finished) {
+          finished = true;
+          cleanup();
+          if (typeof onSuccess === 'function') {
+            onSuccess(data);
+          }
+        }
+      };
+
+      var sep = baseUrl.indexOf('?') === -1 ? '?' : '&';
+      script.src = baseUrl + sep + queryParams + '&callback=' + encodeURIComponent(cbName);
+      script.async = true;
+      script.onerror = function() {
+        if (!finished) {
+          finished = true;
+          cleanup();
+          if (typeof onError === 'function') {
+            onError('Gagal terhubung ke Apps Script. Pastikan deployment memakai Versi Baru, URL berakhiran /exec, dan akses disetel ke "Siapa saja" (Anyone).');
+          }
+        }
+      };
+      document.head.appendChild(script);
+    }
+
     /* -----------------------------------------------------------------------
-       HELPER SAFE GAS RUNNER (NATIVE APPS SCRIPT + FETCH API GITHUB PAGES)
+       HELPER SAFE GAS RUNNER (NATIVE APPS SCRIPT + FETCH POST / GET / JSONP)
        ----------------------------------------------------------------------- */
     function runGas(methodName, argsArray, onSuccess, onError) {
       if (APP.isGasEnv) {
@@ -2010,63 +2089,202 @@
       }
 
       if (APP.gasApiUrl) {
-        fetch(APP.gasApiUrl, {
+        var cleanUrl = String(APP.gasApiUrl).trim();
+        if (/\/dev(\?.*)?$/i.test(cleanUrl)) {
+          var devErr = 'URL Web App masih berakhiran /dev. Gunakan URL produksi berakhiran /exec dari menu Deploy > Kelola deployment.';
+          showConnectionBanner('<strong>URL Server Tidak Valid:</strong> ' + esc(devErr));
+          if (typeof onError === 'function') {
+            onError(devErr);
+          } else {
+            showToast(devErr, 'error');
+          }
+          return;
+        }
+
+        var args = argsArray || [];
+        fetch(cleanUrl, {
           method: 'POST',
+          redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             action: methodName,
-            args: argsArray || []
+            args: args
           })
         })
           .then(function(response) {
             if (!response.ok) {
               throw new Error('HTTP ' + response.status + ' saat menghubungi server Apps Script.');
             }
-            return response.json();
+            return response.text();
           })
-          .then(function(data) {
+          .then(function(rawText) {
+            var data;
+            try {
+              data = JSON.parse(rawText);
+            } catch (e) {
+              throw new Error('Server tidak mengembalikan JSON valid. Pastikan code.gs terbaru sudah di-Deploy dengan Versi Baru dan akses "Siapa saja" (Anyone).');
+            }
             if (typeof onSuccess === 'function') {
               onSuccess(data);
             }
           })
-          .catch(function(err) {
-            var msg = (err && err.message) ? String(err.message) : 'Gagal terhubung ke URL Web App Google Apps Script.';
+          .catch(function(postErr) {
+            // Fallback otomatis ke GET + JSONP khusus untuk permintaan baca data publik
+            if (PUBLIC_GET_METHODS[methodName]) {
+              var query = 'action=' + encodeURIComponent(methodName) + '&args=' + encodeURIComponent(JSON.stringify(args));
+              var sep = cleanUrl.indexOf('?') === -1 ? '?' : '&';
+              fetch(cleanUrl + sep + query, { method: 'GET', redirect: 'follow' })
+                .then(function(resGet) {
+                  if (!resGet.ok) {
+                    throw new Error('HTTP ' + resGet.status);
+                  }
+                  return resGet.json();
+                })
+                .then(function(dataGet) {
+                  if (typeof onSuccess === 'function') {
+                    onSuccess(dataGet);
+                  }
+                })
+                .catch(function() {
+                  jsonpGasRequest_(cleanUrl, query, onSuccess, function(jsonpErrMsg) {
+                    showConnectionBanner('<strong>Koneksi ke Google Sheets Gagal:</strong> ' + esc(jsonpErrMsg));
+                    if (typeof onError === 'function') {
+                      onError(jsonpErrMsg);
+                    } else {
+                      showToast(jsonpErrMsg, 'error');
+                    }
+                  });
+                });
+              return;
+            }
+
+            var rawMsg = (postErr && postErr.message) ? String(postErr.message) : 'Gagal terhubung ke server Apps Script.';
+            var friendlyMsg = (rawMsg.toLowerCase().indexOf('failed to fetch') !== -1)
+              ? 'Failed to fetch: Pastikan code.gs sudah di-Deploy sebagai Versi Baru, URL berakhiran /exec, dan "Yang memiliki akses" = Siapa saja (Anyone).'
+              : rawMsg;
+            showConnectionBanner('<strong>Koneksi Server Bermasalah:</strong> ' + esc(friendlyMsg));
             if (typeof onError === 'function') {
-              onError(msg);
+              onError(friendlyMsg);
             } else {
-              showToast(msg, 'error');
+              showToast(friendlyMsg, 'error');
             }
           });
         return;
       }
 
       if (typeof onError === 'function') {
-        onError('Server Google Apps Script belum dihubungkan. Klik tombol "Hubungkan Server" di bagian atas.');
+        onError('Server Google Apps Script belum dihubungkan. Klik tombol "Atur Server" di bagian atas.');
       }
     }
 
     function openGasConfigModal() {
       var html =
-        '<p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:14px;">' +
-        'Salin URL Web App berakhiran <code>/exec</code> dari menu <strong>Deploy &gt; Manage deployments</strong> di Google Apps Script, lalu tempel di bawah ini:' +
+        '<p style="font-size:0.86rem;color:var(--text-muted);margin-bottom:12px;">' +
+        'Salin URL Web App berakhiran <code>/exec</code> dari menu <strong>Deploy &gt; Kelola deployment</strong> di Google Apps Script, lalu tempel di bawah ini:' +
         '</p>' +
+        '<div style="background:rgba(37,99,235,0.06);border:1px solid var(--accent-border);border-radius:10px;padding:12px;margin-bottom:14px;font-size:0.8rem;color:#334155;">' +
+        '<strong>Syarat Wajib Agar Tidak "Failed to fetch":</strong>' +
+        '<ol style="margin:6px 0 0 18px;display:flex;flex-direction:column;gap:4px;">' +
+        '<li>Pada Google Apps Script, klik <strong>Deploy &gt; Kelola deployment &gt; Edit (ikon pensil) &gt; Versi baru</strong> setiap kali <code>code.gs</code> diperbarui.</li>' +
+        '<li>Atur <strong>Jalankan sebagai: Saya (Me)</strong> dan <strong>Yang memiliki akses: Siapa saja (Anyone)</strong>.</li>' +
+        '<li>Gunakan URL yang berakhiran <code>/exec</code> (bukan <code>/dev</code>).</li>' +
+        '</ol>' +
+        '</div>' +
         '<form onsubmit="event.preventDefault(); saveGasApiUrl();">' +
         '<div class="form-group">' +
         '<label class="form-label" for="input-gas-url">URL Web App Google Apps Script</label>' +
         '<input type="url" class="form-control" id="input-gas-url" value="' + esc(APP.gasApiUrl) + '" placeholder="https://script.google.com/macros/s/.../exec" required>' +
         '</div>' +
-        '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+        '<div id="gas-test-status" style="font-size:0.82rem;margin-bottom:12px;display:none;"></div>' +
+        '<div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;">' +
+        '<div style="display:flex;gap:8px;">' +
+        '<button type="button" class="btn btn-outline btn-sm" onclick="testGasConnection()">Tes Koneksi</button>' +
+        '<button type="button" class="btn btn-danger btn-sm" onclick="resetGasApiUrl()">Reset</button>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;">' +
         '<button type="button" class="btn btn-outline btn-sm" onclick="closeModal(\'modal-generic\')">Batal</button>' +
         '<button type="submit" class="btn btn-primary btn-sm">Simpan &amp; Hubungkan</button>' +
         '</div>' +
+        '</div>' +
         '</form>';
-      openGenericModal('Hubungkan Server Google Sheets', html);
+      openGenericModal('Pengaturan Server Google Sheets', html);
+    }
+
+    function testGasConnection() {
+      var url = getVal('input-gas-url');
+      var statusEl = document.getElementById('gas-test-status');
+      if (!statusEl) {
+        return;
+      }
+      statusEl.style.display = 'block';
+      if (!url || url.indexOf('script.google.com') === -1) {
+        statusEl.style.color = 'var(--danger)';
+        statusEl.textContent = 'URL tidak valid. Harus berupa URL Google Apps Script (https://script.google.com/macros/s/.../exec).';
+        return;
+      }
+      if (/\/dev(\?.*)?$/i.test(url)) {
+        statusEl.style.color = 'var(--danger)';
+        statusEl.textContent = 'URL masih berakhiran /dev. Ganti dengan URL /exec hasil Deploy.';
+        return;
+      }
+
+      statusEl.style.color = 'var(--accent)';
+      statusEl.textContent = 'Menguji koneksi ke Google Apps Script...';
+
+      var sep = url.indexOf('?') === -1 ? '?' : '&';
+      fetch(url + sep + 'ping=1', { method: 'GET', redirect: 'follow' })
+        .then(function(res) {
+          if (!res.ok) {
+            throw new Error('HTTP ' + res.status);
+          }
+          return res.json();
+        })
+        .then(function(data) {
+          if (data && data.success) {
+            statusEl.style.color = '#059669';
+            statusEl.textContent = 'Berhasil terhubung! ' + (data.message || 'Server aktif.');
+          } else {
+            statusEl.style.color = 'var(--danger)';
+            statusEl.textContent = 'Respon server tidak sesuai. Pastikan code.gs terbaru sudah di-Deploy Versi Baru.';
+          }
+        })
+        .catch(function() {
+          jsonpGasRequest_(url, 'ping=1', function(data) {
+            if (data && data.success) {
+              statusEl.style.color = '#059669';
+              statusEl.textContent = 'Terhubung via JSONP! ' + (data.message || 'Server aktif.');
+            } else {
+              statusEl.style.color = 'var(--danger)';
+              statusEl.textContent = 'Respon server tidak sesuai.';
+            }
+          }, function(errMsg) {
+            statusEl.style.color = 'var(--danger)';
+            statusEl.textContent = errMsg;
+          });
+        });
+    }
+
+    function resetGasApiUrl() {
+      APP.gasApiUrl = '';
+      try {
+        localStorage.removeItem('SDN50OKU_GAS_URL');
+      } catch (e) {}
+      var input = document.getElementById('input-gas-url');
+      if (input) {
+        input.value = '';
+      }
+      showConnectionBanner('<strong>Belum Terhubung ke Database:</strong> Tempel URL Web App Google Apps Script (<code>/exec</code>) agar portal terhubung ke Google Sheets.');
+      showToast('URL Server berhasil direset.');
     }
 
     function saveGasApiUrl() {
       var url = getVal('input-gas-url');
       if (!url || url.indexOf('script.google.com') === -1) {
         showToast('Masukkan URL Web App Google Apps Script yang valid (https://script.google.com/.../exec).', 'error');
+        return;
+      }
+      if (/\/dev(\?.*)?$/i.test(url)) {
+        showToast('URL tidak boleh berakhiran /dev. Salin URL produksi yang berakhiran /exec.', 'error');
         return;
       }
       APP.gasApiUrl = url;
@@ -2484,180 +2702,13 @@
         }
       }, function(errMsg) {
         showToast(errMsg, 'error');
-      });
-    }
-
-    function applyProfilToUI() {
-      var namaSekolah = getProfilField('NAMA_SEKOLAH', 'SD Negeri 50 OKU');
-      var tagline = getProfilField('TAGLINE', 'Cerdas, Berkarakter, Berprestasi, dan Berakhlak Mulia');
-      var npsn = getProfilField('NPSN', '10604650');
-      var akreditasi = APP.profilMap['NPSN'] ? APP.profilMap['NPSN'].subInfo : 'Terakreditasi A';
-      var alamat = getProfilField('ALAMAT', 'Kabupaten Ogan Komering Ulu, Sumatera Selatan');
-      var kontak = getProfilField('KONTAK', 'sdn50oku@sekolah.belajar.id');
-      var jamLayanan = APP.profilMap['KONTAK'] ? APP.profilMap['KONTAK'].subInfo : 'Senin - Sabtu, 07.00 - 13.30 WIB';
-      var sambutanJudul = APP.profilMap['SAMBUTAN_KEPSEK'] ? APP.profilMap['SAMBUTAN_KEPSEK'].judul : 'Sambutan Kepala Sekolah';
-      var sambutanKonten = getProfilField('SAMBUTAN_KEPSEK', 'Selamat datang di portal resmi SD Negeri 50 OKU.');
-      var sambutanSub = APP.profilMap['SAMBUTAN_KEPSEK'] ? APP.profilMap['SAMBUTAN_KEPSEK'].subInfo : 'Kepala SD Negeri 50 OKU';
-
-      setText('nav-school-name', namaSekolah);
-      setText('hero-tagline', tagline);
-      setText('home-npsn', npsn + ' (' + akreditasi + ')');
-      setText('home-alamat', alamat);
-      setText('home-kontak', kontak);
-      setText('home-sambutan-judul', sambutanJudul);
-      setText('home-sambutan-konten', sambutanKonten);
-      setText('home-sambutan-sub', sambutanSub);
-
-      setText('kontak-alamat-text', alamat);
-      setText('kontak-info-text', kontak);
-      setText('kontak-jam-text', jamLayanan);
-    }
-
-    function renderHomeBerita() {
-      var wrap = document.getElementById('home-berita-list');
-      if (!wrap) {
-        return;
-      }
-      if (!APP.homeBerita || APP.homeBerita.length === 0) {
-        wrap.innerHTML = buildEmptyState('Belum Ada Berita Terbaru', 'Konten berita dan pengumuman akan tampil di sini.');
-        return;
-      }
-      var html = '';
-      for (var i = 0; i < APP.homeBerita.length; i++) {
-        var b = APP.homeBerita[i];
-        html += '<article class="glass-card interactive" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">' +
-          '<div>' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">' +
-          '<span class="badge badge-accent">' + esc(b.kategori) + '</span>' +
-          '<span style="font-size:0.75rem;color:var(--text-dim);">' + esc(b.tanggalPublish) + '</span>' +
-          '</div>' +
-          '<h3 style="font-size:1.05rem;margin-bottom:8px;line-height:1.35;">' + esc(b.judul) + '</h3>' +
-          '<p style="color:var(--text-muted);font-size:0.86rem;">' + esc(b.ringkasan) + '</p>' +
-          '</div>' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--border-subtle);">' +
-          '<span style="font-size:0.76rem;color:var(--text-dim);">Oleh: ' + esc(b.penulis) + '</span>' +
-          '<button class="btn btn-accent-soft btn-sm" onclick="openHomeBeritaByIndex(' + i + ')">Baca</button>' +
-          '</div>' +
-          '</article>';
-      }
-      wrap.innerHTML = html;
-    }
-
-    function renderHomePrestasi() {
-      var wrap = document.getElementById('home-prestasi-list');
-      if (!wrap) {
-        return;
-      }
-      if (!APP.homePrestasi || APP.homePrestasi.length === 0) {
-        wrap.innerHTML = buildEmptyState('Belum Ada Data Prestasi', 'Data prestasi siswa akan tampil di sini.');
-        return;
-      }
-      var html = '';
-      for (var i = 0; i < APP.homePrestasi.length; i++) {
-        var p = APP.homePrestasi[i];
-        html += '<div class="glass-card interactive">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">' +
-          '<span class="badge badge-info">' + esc(p.kategoriTingkat) + '</span>' +
-          '<span class="badge badge-accent">Prestasi</span>' +
-          '</div>' +
-          '<h3 style="font-size:1.04rem;margin-bottom:6px;">' + esc(p.namaJudul) + '</h3>' +
-          '<p style="font-size:0.86rem;font-weight:700;color:var(--accent);margin-bottom:6px;">' + esc(p.peraihPembina) + '</p>' +
-          '<p style="font-size:0.83rem;color:var(--text-muted);">' + esc(p.keteranganJadwal) + '</p>' +
-          '</div>';
-      }
-      wrap.innerHTML = html;
-    }
-
-    function renderProfilPage() {
-      var wrap = document.getElementById('profil-content-wrap');
-      if (!wrap) {
-        return;
-      }
-      var logos = getLogoUrls();
-      var namaSekolah = getProfilField('NAMA_SEKOLAH', 'SD Negeri 50 OKU');
-      var npsn = getProfilField('NPSN', '10604650');
-      var akreditasi = APP.profilMap['NPSN'] ? APP.profilMap['NPSN'].subInfo : 'Terakreditasi A';
-      var alamat = getProfilField('ALAMAT', 'Kabupaten Ogan Komering Ulu, Sumatera Selatan');
-      var kontak = getProfilField('KONTAK', 'sdn50oku@sekolah.belajar.id');
-      var visi = getProfilField('VISI', 'Belum diatur.');
-      var misi = getProfilField('MISI', 'Belum diatur.');
-      var sejarah = getProfilField('SEJARAH', 'Belum diatur.');
-      var fasilitas = getProfilField('FASILITAS', 'Belum diatur.');
-      var struktur = getProfilField('STRUKTUR_ORG', 'Belum diatur.');
-
-      var logoHeaderHtml = '';
-      if (logos.kabupaten || logos.sekolah) {
-        logoHeaderHtml = '<div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">';
-        if (logos.kabupaten) {
-          logoHeaderHtml += '<img src="' + esc(logos.kabupaten) + '" alt="Logo Kabupaten OKU" style="width:54px;height:54px;object-fit:contain;" onerror="this.style.display=\'none\'">';
+        showConnectionBanner('<strong>Gagal Memuat Data:</strong> ' + esc(errMsg));
+        setText('home-sambutan-konten', 'Gagal memuat data dari server. Klik tombol "Atur Server" di atas untuk memeriksa URL Web App (/exec) atau klik "Coba Lagi".');
+        if (homeBeritaWrap) {
+          homeBeritaWrap.innerHTML = buildEmptyState('Gagal Terhubung ke Server', errMsg);
         }
-        if (logos.sekolah) {
-          logoHeaderHtml += '<img src="' + esc(logos.sekolah) + '" alt="Logo SD Negeri 50 OKU" style="width:54px;height:54px;object-fit:contain;" onerror="this.style.display=\'none\'">';
-        }
-        logoHeaderHtml += '</div>';
-      }
-
-      wrap.innerHTML =
-        '<div class="grid-2" style="margin-bottom:20px;">' +
-        '<div class="glass-card">' +
-        logoHeaderHtml +
-        '<span class="badge badge-accent" style="margin-bottom:10px;">Identitas Satuan Pendidikan</span>' +
-        '<h2 style="font-size:1.3rem;margin-bottom:12px;">' + esc(namaSekolah) + '</h2>' +
-        '<div style="display:flex;flex-direction:column;gap:8px;font-size:0.88rem;color:var(--text-muted);">' +
-        '<div><strong style="color:var(--text-main);">NPSN:</strong> ' + esc(npsn) + '</div>' +
-        '<div><strong style="color:var(--text-main);">Akreditasi:</strong> ' + esc(akreditasi) + '</div>' +
-        '<div><strong style="color:var(--text-main);">Alamat:</strong> ' + esc(alamat) + '</div>' +
-        '<div><strong style="color:var(--text-main);">Kontak:</strong> ' + esc(kontak) + '</div>' +
-        '</div>' +
-        '</div>' +
-        '<div class="glass-card">' +
-        '<span class="badge badge-info" style="margin-bottom:10px;">Sejarah Singkat</span>' +
-        '<h2 style="font-size:1.25rem;margin-bottom:10px;">Perjalanan SD Negeri 50 OKU</h2>' +
-        '<p style="color:var(--text-muted);font-size:0.9rem;white-space:pre-line;">' + esc(sejarah) + '</p>' +
-        '</div>' +
-        '</div>' +
-        '<div class="grid-2" style="margin-bottom:20px;">' +
-        '<div class="glass-card">' +
-        '<span class="badge badge-accent" style="margin-bottom:10px;">Visi Sekolah</span>' +
-        '<p style="color:var(--text-main);font-size:0.96rem;font-weight:600;line-height:1.7;">' + esc(visi) + '</p>' +
-        '</div>' +
-        '<div class="glass-card">' +
-        '<span class="badge badge-accent" style="margin-bottom:10px;">Misi Sekolah</span>' +
-        '<p style="color:var(--text-muted);font-size:0.9rem;white-space:pre-line;">' + esc(misi) + '</p>' +
-        '</div>' +
-        '</div>' +
-        '<div class="grid-2">' +
-        '<div class="glass-card">' +
-        '<span class="badge badge-info" style="margin-bottom:10px;">Struktur Organisasi</span>' +
-        '<p style="color:var(--text-muted);font-size:0.9rem;white-space:pre-line;">' + esc(struktur) + '</p>' +
-        '</div>' +
-        '<div class="glass-card">' +
-        '<span class="badge badge-info" style="margin-bottom:10px;">Sarana &amp; Fasilitas</span>' +
-        '<p style="color:var(--text-muted);font-size:0.9rem;white-space:pre-line;">' + esc(fasilitas) + '</p>' +
-        '</div>' +
-        '</div>';
-    }
-
-    /* -----------------------------------------------------------------------
-       2B. GRAFIK PERTUMBUHAN MURID 5 TAHUN KEBELAKANG (PORTAL PUBLIK)
-       ----------------------------------------------------------------------- */
-    function loadPertumbuhanPage() {
-      if (APP.pertumbuhanList && APP.pertumbuhanList.length > 0) {
-        renderPertumbuhanPage();
-        return;
-      }
-      var chartWrap = document.getElementById('pm-chart-container');
-      if (chartWrap) {
-        chartWrap.innerHTML = '<div class="skeleton" style="height:260px;width:100%;"></div>';
-      }
-      runGas('getPertumbuhanMuridList', [], function(res) {
-        if (res && res.success) {
-          APP.pertumbuhanList = res.items || [];
-        }
-        renderPertumbuhanPage();
-      }, function(errMsg) {
-        if (chartWrap) {
-          chartWrap.innerHTML = buildEmptyState('Gagal Memuat Grafik', errMsg);
+        if (homePrestasiWrap) {
+          homePrestasiWrap.innerHTML = buildEmptyState('Gagal Terhubung ke Server', 'Periksa URL /exec dan pastikan izin akses Apps Script disetel ke "Siapa saja" (Anyone).');
         }
       });
     }
