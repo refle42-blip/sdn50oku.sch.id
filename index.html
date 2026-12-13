@@ -1276,9 +1276,9 @@
     <!-- MAIN CONTENT -->
     <main class="main-content">
       <div class="container">
-        <!-- Banner Mode Preview / Koneksi GitHub Pages ke Google Apps Script -->
+        <!-- Banner Koneksi Server Google Apps Script -->
         <div class="preview-banner" id="canvas-preview-banner">
-          <span id="preview-banner-text"><strong>Belum Terhubung ke Database:</strong> Tempel URL Web App Google Apps Script (<code>/exec</code>) agar portal GitHub Pages terhubung langsung ke Google Sheets.</span>
+          <span id="preview-banner-text"><strong>Belum Terhubung ke Database:</strong> Tempel URL Web App Google Apps Script (<code>/exec</code>) agar portal SD Negeri 50 OKU terhubung langsung ke Google Sheets.</span>
           <div style="display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0;">
             <button class="btn btn-outline btn-sm" onclick="loadInitialData()">Coba Lagi</button>
             <button class="btn btn-primary btn-sm" onclick="openGasConfigModal()">Atur Server</button>
@@ -1929,20 +1929,41 @@
        ======================================================================= -->
   <script>
     /* -----------------------------------------------------------------------
-       KONFIGURASI KONEKSI SERVER GOOGLE APPS SCRIPT (OPSIONAL UNTUK GITHUB PAGES)
+       KONFIGURASI KONEKSI SERVER GOOGLE APPS SCRIPT (WAJIB DIISI UNTUK VERCEL)
        Tempel URL Web App (/exec) Anda di bawah ini agar semua pengunjung di
-       GitHub Pages otomatis terhubung ke Google Sheets tanpa perlu pengaturan manual.
+       Vercel/GitHub Pages otomatis terhubung ke Google Sheets tanpa perlu pengaturan manual.
        ----------------------------------------------------------------------- */
     var DEFAULT_GAS_API_URL = '';
+
+    function resolveInitialGasApiUrl_() {
+      if (DEFAULT_GAS_API_URL && String(DEFAULT_GAS_API_URL).trim() !== '') {
+        return String(DEFAULT_GAS_API_URL).trim();
+      }
+      try {
+        var params = new URLSearchParams(window.location.search || '');
+        var paramUrl = params.get('server') || params.get('api') || '';
+        if (paramUrl && paramUrl.indexOf('script.google.com') !== -1 && !/\/dev(\?.*)?$/i.test(paramUrl)) {
+          localStorage.setItem('SDN50OKU_GAS_URL', paramUrl.trim());
+          if (window.history && window.history.replaceState) {
+            var cleanUrl = window.location.pathname + (window.location.hash || '');
+            window.history.replaceState({}, document.title, cleanUrl);
+          }
+          return paramUrl.trim();
+        }
+      } catch (e) {}
+      try {
+        return localStorage.getItem('SDN50OKU_GAS_URL') || '';
+      } catch (e) {
+        return '';
+      }
+    }
 
     /* -----------------------------------------------------------------------
        STATE GLOBAL APLIKASI
        ----------------------------------------------------------------------- */
     var APP = {
       isGasEnv: (typeof google !== 'undefined' && google.script && google.script.run),
-      gasApiUrl: DEFAULT_GAS_API_URL || (function() {
-        try { return localStorage.getItem('SDN50OKU_GAS_URL') || ''; } catch (e) { return ''; }
-      })(),
+      gasApiUrl: resolveInitialGasApiUrl_(),
       currentView: 'beranda',
       profilMap: {},
       profilList: [],
@@ -2178,10 +2199,29 @@
     }
 
     function openGasConfigModal() {
+      var hasPermanentUrl = Boolean(DEFAULT_GAS_API_URL && String(DEFAULT_GAS_API_URL).trim() !== '');
+      var activeUrl = APP.gasApiUrl || '';
+      var shareHelperHtml = '';
+
+      if (activeUrl && !hasPermanentUrl) {
+        var codeSnippet = 'var DEFAULT_GAS_API_URL = \'' + activeUrl + '\';';
+        shareHelperHtml =
+          '<div style="background:rgba(217,119,6,0.08);border:1px solid rgba(217,119,6,0.32);border-radius:10px;padding:12px;margin-bottom:14px;font-size:0.8rem;color:#78350f;">' +
+          '<strong>Penting Agar Pengunjung Lain Tidak Melihat Banner Error:</strong>' +
+          '<p style="margin:4px 0 8px;">URL di bawah baru tersimpan di browser Anda sendiri. Agar <strong>semua pengunjung</strong> otomatis terhubung saat membuka link Vercel, salin kode di bawah dan tempel menggantikan baris <code>var DEFAULT_GAS_API_URL = \'\';</code> di file <code>index.html</code> pada GitHub Anda:</p>' +
+          '<input type="text" class="form-control" id="snippet-default-gas" value="' + esc(codeSnippet) + '" readonly style="font-family:monospace;font-size:0.76rem;margin-bottom:8px;">' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          '<button type="button" class="btn btn-primary btn-sm" onclick="copyGasCodeSnippet()">Salin Kode untuk GitHub</button>' +
+          '<button type="button" class="btn btn-outline btn-sm" onclick="copyAutoConnectLink()">Salin Link Siap Buka (Sementara)</button>' +
+          '</div>' +
+          '</div>';
+      }
+
       var html =
         '<p style="font-size:0.86rem;color:var(--text-muted);margin-bottom:12px;">' +
         'Salin URL Web App berakhiran <code>/exec</code> dari menu <strong>Deploy &gt; Kelola deployment</strong> di Google Apps Script, lalu tempel di bawah ini:' +
         '</p>' +
+        shareHelperHtml +
         '<div style="background:rgba(37,99,235,0.06);border:1px solid var(--accent-border);border-radius:10px;padding:12px;margin-bottom:14px;font-size:0.8rem;color:#334155;">' +
         '<strong>Syarat Wajib Agar Tidak "Failed to fetch":</strong>' +
         '<ol style="margin:6px 0 0 18px;display:flex;flex-direction:column;gap:4px;">' +
@@ -2193,7 +2233,7 @@
         '<form onsubmit="event.preventDefault(); saveGasApiUrl();">' +
         '<div class="form-group">' +
         '<label class="form-label" for="input-gas-url">URL Web App Google Apps Script</label>' +
-        '<input type="url" class="form-control" id="input-gas-url" value="' + esc(APP.gasApiUrl) + '" placeholder="https://script.google.com/macros/s/.../exec" required>' +
+        '<input type="url" class="form-control" id="input-gas-url" value="' + esc(activeUrl) + '" placeholder="https://script.google.com/macros/s/.../exec" required>' +
         '</div>' +
         '<div id="gas-test-status" style="font-size:0.82rem;margin-bottom:12px;display:none;"></div>' +
         '<div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;">' +
@@ -2208,6 +2248,55 @@
         '</div>' +
         '</form>';
       openGenericModal('Pengaturan Server Google Sheets', html);
+    }
+
+    function copyTextToClipboard_(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          showToast(successMsg);
+        }).catch(function() {
+          fallbackCopyText_(text, successMsg);
+        });
+      } else {
+        fallbackCopyText_(text, successMsg);
+      }
+    }
+
+    function fallbackCopyText_(text, successMsg) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('Gagal menyalin otomatis. Silakan salin manual dari kotak teks.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function copyGasCodeSnippet() {
+      var url = getVal('input-gas-url') || APP.gasApiUrl;
+      if (!url) {
+        showToast('Masukkan URL Web App terlebih dahulu.', 'error');
+        return;
+      }
+      var snippet = 'var DEFAULT_GAS_API_URL = \'' + url + '\';';
+      copyTextToClipboard_(snippet, 'Kode berhasil disalin! Tempelkan ke index.html di GitHub.');
+    }
+
+    function copyAutoConnectLink() {
+      var url = getVal('input-gas-url') || APP.gasApiUrl;
+      if (!url) {
+        showToast('Masukkan URL Web App terlebih dahulu.', 'error');
+        return;
+      }
+      var base = window.location.origin + window.location.pathname;
+      var shareUrl = base + '?server=' + encodeURIComponent(url);
+      copyTextToClipboard_(shareUrl, 'Link siap buka berhasil disalin!');
     }
 
     function testGasConnection() {
@@ -2273,7 +2362,7 @@
       if (input) {
         input.value = '';
       }
-      showConnectionBanner('<strong>Belum Terhubung ke Database:</strong> Tempel URL Web App Google Apps Script (<code>/exec</code>) agar portal terhubung ke Google Sheets.');
+      showConnectionBanner('<strong>Belum Terhubung ke Database:</strong> Tempel URL Web App Google Apps Script (<code>/exec</code>) agar portal SD Negeri 50 OKU terhubung ke Google Sheets.');
       showToast('URL Server berhasil direset.');
     }
 
@@ -2661,7 +2750,7 @@
           banner.style.display = 'flex';
         }
         if (homeBeritaWrap) {
-          homeBeritaWrap.innerHTML = buildEmptyState('Menunggu Koneksi Spreadsheet', 'Klik tombol "Hubungkan Server" di atas dan masukkan URL Web App Google Apps Script (/exec).');
+          homeBeritaWrap.innerHTML = buildEmptyState('Menunggu Koneksi Spreadsheet', 'Klik tombol "Atur Server" di atas dan masukkan URL Web App Google Apps Script (/exec).');
         }
         if (homePrestasiWrap) {
           homePrestasiWrap.innerHTML = buildEmptyState('Menunggu Koneksi Spreadsheet', 'Data prestasi siswa akan otomatis dimuat setelah server Google Apps Script terhubung.');
