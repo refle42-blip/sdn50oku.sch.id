@@ -2713,6 +2713,226 @@
       });
     }
 
+    /**
+     * Menerapkan data Profil_Sekolah dari Google Sheets ke elemen Beranda, Navbar, dan Kontak.
+     */
+    function applyProfilToUI() {
+      var namaSekolah = getProfilField('NAMA_SEKOLAH', 'SD Negeri 50 OKU');
+      var namaSub = (APP.profilMap['NAMA_SEKOLAH'] && APP.profilMap['NAMA_SEKOLAH'].subInfo)
+        ? APP.profilMap['NAMA_SEKOLAH'].subInfo
+        : 'Kabupaten Ogan Komering Ulu';
+      var tagline = getProfilField('TAGLINE', 'Cerdas, Berkarakter, Berprestasi, dan Berakhlak Mulia');
+      var taglineSub = (APP.profilMap['TAGLINE'] && APP.profilMap['TAGLINE'].subInfo)
+        ? APP.profilMap['TAGLINE'].subInfo
+        : '';
+
+      setText('nav-school-name', namaSekolah);
+      setText('hero-badge', namaSub);
+
+      var heroTitleEl = document.getElementById('hero-title');
+      if (heroTitleEl) {
+        heroTitleEl.innerHTML = 'Selamat Datang di <span>' + esc(namaSekolah) + '</span>';
+      }
+
+      setText('hero-tagline', taglineSub ? (tagline + ' — ' + taglineSub) : tagline);
+
+      var sambutanObj = APP.profilMap['SAMBUTAN_KEPSEK'] || {};
+      setText('home-sambutan-judul', sambutanObj.judul || 'Sambutan Kepala Sekolah');
+      setText('home-sambutan-konten', sambutanObj.konten || 'Selamat datang di portal resmi SD Negeri 50 OKU.');
+      setText('home-sambutan-sub', sambutanObj.subInfo || '');
+
+      var npsnObj = APP.profilMap['NPSN'] || {};
+      var npsnText = (npsnObj.konten || '-') + (npsnObj.subInfo ? (' (' + npsnObj.subInfo + ')') : '');
+      setText('home-npsn', npsnText);
+
+      var alamatObj = APP.profilMap['ALAMAT'] || {};
+      var alamatLengkap = (alamatObj.konten || '-') + (alamatObj.subInfo ? (', ' + alamatObj.subInfo) : '');
+      setText('home-alamat', alamatObj.konten || '-');
+      setText('kontak-alamat-text', alamatLengkap);
+
+      var kontakObj = APP.profilMap['KONTAK'] || {};
+      var kontakRingkas = (kontakObj.konten || '-') + (kontakObj.subInfo ? (' | ' + kontakObj.subInfo) : '');
+      setText('home-kontak', kontakRingkas);
+      setText('kontak-info-text', kontakObj.konten || '-');
+      setText('kontak-jam-text', kontakObj.subInfo || 'Senin - Sabtu, 07.00 - 13.30 WIB');
+    }
+
+    /**
+     * Merender 3 cuplikan Berita & Pengumuman terbaru pada halaman Beranda.
+     */
+    function renderHomeBerita() {
+      var container = document.getElementById('home-berita-list');
+      if (!container) {
+        return;
+      }
+      var list = APP.homeBerita || [];
+      if (list.length === 0) {
+        container.innerHTML = buildEmptyState('Belum Ada Berita Terbaru', 'Berita dan pengumuman resmi SD Negeri 50 OKU akan tampil di sini.');
+        return;
+      }
+      var html = '';
+      for (var i = 0; i < list.length; i++) {
+        var b = list[i];
+        html += '<article class="glass-card interactive" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">' +
+          '<div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">' +
+          '<span class="badge badge-accent">' + esc(b.kategori) + '</span>' +
+          '<span style="font-size:0.75rem;color:var(--text-dim);">' + esc(b.tanggalPublish) + '</span>' +
+          '</div>' +
+          '<h3 style="font-size:1.05rem;margin-bottom:8px;line-height:1.35;">' + esc(b.judul) + '</h3>' +
+          '<p style="color:var(--text-muted);font-size:0.86rem;">' + esc(b.ringkasan) + '</p>' +
+          '</div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--border-subtle);">' +
+          '<span style="font-size:0.76rem;color:var(--text-dim);">Oleh: ' + esc(b.penulis) + '</span>' +
+          '<button class="btn btn-accent-soft btn-sm" onclick="openHomeBeritaByIndex(' + i + ')">Baca Lengkap</button>' +
+          '</div>' +
+          '</article>';
+      }
+      container.innerHTML = html;
+    }
+
+    /**
+     * Merender 3 cuplikan Prestasi Unggulan Siswa pada halaman Beranda.
+     */
+    function renderHomePrestasi() {
+      var container = document.getElementById('home-prestasi-list');
+      if (!container) {
+        return;
+      }
+      var list = APP.homePrestasi || [];
+      if (list.length === 0) {
+        container.innerHTML = buildEmptyState('Belum Ada Data Prestasi', 'Capaian prestasi siswa-siswi SD Negeri 50 OKU akan tampil di sini.');
+        return;
+      }
+      var html = '';
+      for (var i = 0; i < list.length; i++) {
+        var p = list[i];
+        html += '<div class="glass-card interactive">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">' +
+          '<span class="badge badge-accent">' + esc(p.tipe || 'Prestasi') + '</span>' +
+          '<span class="badge badge-neutral">' + esc(p.kategoriTingkat) + '</span>' +
+          '</div>' +
+          '<h3 style="font-size:1.04rem;margin-bottom:6px;">' + esc(p.namaJudul) + '</h3>' +
+          '<p style="font-size:0.86rem;font-weight:700;color:var(--accent);margin-bottom:6px;">' + esc(p.peraihPembina) + '</p>' +
+          '<p style="font-size:0.84rem;color:var(--text-muted);">' + esc(p.keteranganJadwal) + '</p>' +
+          '</div>';
+      }
+      container.innerHTML = html;
+    }
+
+    /**
+     * Merender halaman Profil Sekolah secara lengkap (Identitas, Visi Misi, Sejarah, Fasilitas, Struktur).
+     */
+    function renderProfilPage() {
+      var wrap = document.getElementById('profil-content-wrap');
+      if (!wrap) {
+        return;
+      }
+      if (!APP.profilList || APP.profilList.length === 0) {
+        wrap.innerHTML = buildEmptyState('Profil Sekolah Belum Tersedia', 'Hubungkan server Google Apps Script atau muat ulang halaman untuk menampilkan profil sekolah.');
+        return;
+      }
+
+      var nama = APP.profilMap['NAMA_SEKOLAH'] || {};
+      var npsn = APP.profilMap['NPSN'] || {};
+      var alamat = APP.profilMap['ALAMAT'] || {};
+      var kontak = APP.profilMap['KONTAK'] || {};
+      var visi = APP.profilMap['VISI'] || {};
+      var misi = APP.profilMap['MISI'] || {};
+      var sejarah = APP.profilMap['SEJARAH'] || {};
+      var fasilitas = APP.profilMap['FASILITAS'] || {};
+      var struktur = APP.profilMap['STRUKTUR_ORG'] || {};
+
+      function buildPipeListHtml(rawText) {
+        var parts = String(rawText || '').split('|');
+        var listHtml = '<ul style="padding-left:18px;display:flex;flex-direction:column;gap:8px;color:var(--text-muted);font-size:0.9rem;">';
+        var count = 0;
+        for (var k = 0; k < parts.length; k++) {
+          var item = parts[k].trim();
+          if (item) {
+            listHtml += '<li>' + esc(item) + '</li>';
+            count++;
+          }
+        }
+        listHtml += '</ul>';
+        return count > 0 ? listHtml : '<p style="color:var(--text-muted);font-size:0.9rem;">-</p>';
+      }
+
+      var html =
+        '<div class="glass-card" style="margin-bottom:20px;">' +
+        '<span class="badge badge-accent" style="margin-bottom:10px;">Identitas Satuan Pendidikan</span>' +
+        '<h2 style="font-size:1.35rem;margin-bottom:14px;">' + esc(nama.konten || 'SD Negeri 50 OKU') + '</h2>' +
+        '<div class="grid-2" style="gap:12px;font-size:0.9rem;">' +
+        '<div><span style="color:var(--text-dim);">NPSN &amp; Akreditasi:</span><br><strong>' + esc((npsn.konten || '-') + (npsn.subInfo ? ' — ' + npsn.subInfo : '')) + '</strong></div>' +
+        '<div><span style="color:var(--text-dim);">Wilayah:</span><br><strong>' + esc(nama.subInfo || 'Kabupaten Ogan Komering Ulu') + '</strong></div>' +
+        '<div><span style="color:var(--text-dim);">Alamat Lengkap:</span><br>' + esc((alamat.konten || '-') + (alamat.subInfo ? ', ' + alamat.subInfo : '')) + '</div>' +
+        '<div><span style="color:var(--text-dim);">Kontak &amp; Jam Layanan:</span><br>' + esc((kontak.konten || '-') + (kontak.subInfo ? ' (' + kontak.subInfo + ')' : '')) + '</div>' +
+        '</div>' +
+        '</div>' +
+
+        '<div class="grid-2" style="margin-bottom:20px;">' +
+        '<div class="glass-card">' +
+        '<span class="badge badge-accent" style="margin-bottom:10px;">' + esc(visi.subInfo || 'Visi') + '</span>' +
+        '<h3 style="font-size:1.18rem;margin-bottom:10px;">' + esc(visi.judul || 'Visi Sekolah') + '</h3>' +
+        '<p style="color:var(--text-muted);font-size:0.92rem;white-space:pre-line;">' + esc(visi.konten || '-') + '</p>' +
+        '</div>' +
+        '<div class="glass-card">' +
+        '<span class="badge badge-info" style="margin-bottom:10px;">' + esc(misi.subInfo || 'Misi') + '</span>' +
+        '<h3 style="font-size:1.18rem;margin-bottom:10px;">' + esc(misi.judul || 'Misi Sekolah') + '</h3>' +
+        '<p style="color:var(--text-muted);font-size:0.92rem;white-space:pre-line;">' + esc(misi.konten || '-') + '</p>' +
+        '</div>' +
+        '</div>' +
+
+        '<div class="glass-card" style="margin-bottom:20px;">' +
+        '<span class="badge badge-neutral" style="margin-bottom:10px;">' + esc(sejarah.subInfo || 'Sejarah') + '</span>' +
+        '<h3 style="font-size:1.18rem;margin-bottom:10px;">' + esc(sejarah.judul || 'Sejarah Singkat') + '</h3>' +
+        '<p style="color:var(--text-muted);font-size:0.92rem;white-space:pre-line;">' + esc(sejarah.konten || '-') + '</p>' +
+        '</div>' +
+
+        '<div class="grid-2">' +
+        '<div class="glass-card">' +
+        '<span class="badge badge-accent" style="margin-bottom:10px;">' + esc(fasilitas.subInfo || 'Sarana Prasarana') + '</span>' +
+        '<h3 style="font-size:1.15rem;margin-bottom:12px;">' + esc(fasilitas.judul || 'Fasilitas Sekolah') + '</h3>' +
+        buildPipeListHtml(fasilitas.konten) +
+        '</div>' +
+        '<div class="glass-card">' +
+        '<span class="badge badge-info" style="margin-bottom:10px;">' + esc(struktur.subInfo || 'Manajemen') + '</span>' +
+        '<h3 style="font-size:1.15rem;margin-bottom:12px;">' + esc(struktur.judul || 'Struktur Organisasi') + '</h3>' +
+        buildPipeListHtml(struktur.konten) +
+        '</div>' +
+        '</div>';
+
+      wrap.innerHTML = html;
+    }
+
+    /**
+     * Memuat data Grafik Pertumbuhan Murid 5 Tahun Kebelakang saat halaman dibuka.
+     */
+    function loadPertumbuhanPage() {
+      if (APP.pertumbuhanList && APP.pertumbuhanList.length > 0) {
+        renderPertumbuhanPage();
+        return;
+      }
+      if (!hasBackendConnection()) {
+        renderPertumbuhanPage();
+        return;
+      }
+      var chartWrap = document.getElementById('pm-chart-container');
+      if (chartWrap) {
+        chartWrap.innerHTML = '<div class="skeleton" style="height:260px;width:100%;"></div>';
+      }
+      runGas('getPertumbuhanMuridList', [], function(res) {
+        if (res && res.success) {
+          APP.pertumbuhanList = res.items || [];
+        }
+        renderPertumbuhanPage();
+      }, function(errMsg) {
+        if (chartWrap) {
+          chartWrap.innerHTML = buildEmptyState('Gagal Memuat Grafik', errMsg);
+        }
+      });
+    }
+
     function switchPertumbuhanChartMode(mode, btnEl) {
       APP.pertumbuhanChartMode = mode;
       var pills = document.querySelectorAll('#pertumbuhan-mode-pills .pill-btn');
