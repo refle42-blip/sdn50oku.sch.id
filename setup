@@ -34,7 +34,7 @@ function setupDatabaseSDN50OKU() {
       laporan.push('ScriptProperties: PIN Admin sudah ada (dipertahankan).');
     }
 
-    // 2. Definisi skema 9 Sheet sesuai PRD Final
+    // 2. Definisi skema 10 Sheet Database Portal SD Negeri 50 OKU
     var skemaDatabase = [
       {
         nama: 'Profil_Sekolah',
@@ -53,27 +53,28 @@ function setupDatabaseSDN50OKU() {
           ['FASILITAS', 'Fasilitas Sekolah', '12 Ruang Kelas Nyaman Berventilasi Baik | Perpustakaan Digital & Konvensional | Laboratorium Komputer & Chromebook | Musholla Al-Ilmu | Lapangan Upacara & Olahraga | Ruang UKS & Kantin Sehat', 'Sarana Prasarana Lengkap', waktuSekarang],
           ['STRUKTUR_ORG', 'Struktur Organisasi', 'Kepala Sekolah: Dra. Hj. Siti Aminah, M.Pd. | Komite Sekolah: H. Ahmad Fauzi | Bendahara BOS: Rina Marlina, S.Pd. | Operator Sekolah: Budi Santoso, S.Kom. | Koordinator Kurikulum: Hendra Wijaya, S.Pd.SD.', 'Tahun Pelajaran Aktif', waktuSekarang],
           ['STAT_SISWA', 'Total Siswa Aktif', '342', 'Siswa Kelas 1 sampai Kelas 6', waktuSekarang],
-          ['STAT_ROMBEL', 'Rombongan Belajar', '12', 'Rombel Aktif (A & B per Tingkat)', waktuSekarang]
+          ['STAT_ROMBEL', 'Rombongan Belajar', '12', 'Rombel Aktif (A & B per Tingkat)', waktuSekarang],
+          ['FOTO_KEPSEK', 'Foto Kepala Sekolah', '', 'Pas Foto / Profil Kepala Sekolah', waktuSekarang]
         ]
       },
       {
         nama: 'Direktori_GTK',
-        header: ['ID_GTK', 'NIP_NUPTK', 'Nama_Lengkap', 'Jabatan', 'Kategori', 'Kelas_Mapel', 'Status'],
+        header: ['ID_GTK', 'NIP_NUPTK', 'Nama_Lengkap', 'Jabatan', 'Kategori', 'Kelas_Mapel', 'Status', 'URL_Foto'],
         kolomTeks: [1, 2],
         dummy: [
-          ['GTK-0001', '196805121992032004', 'Dra. Hj. Siti Aminah, M.Pd.', 'Kepala Sekolah', 'Pimpinan', 'Manajemen Sekolah', 'PNS'],
-          ['GTK-0002', '198103152006041008', 'Hendra Wijaya, S.Pd.SD.', 'Guru Kelas VI A', 'Guru Kelas', 'Kelas 6', 'PNS'],
-          ['GTK-0003', '198409222009032005', 'Rina Marlina, S.Pd.', 'Guru Kelas V A', 'Guru Kelas', 'Kelas 5', 'PNS'],
-          ['GTK-0004', '198711042014022001', 'Dewi Kartika, S.Pd.', 'Guru Kelas IV A', 'Guru Kelas', 'Kelas 4', 'PNS'],
-          ['GTK-0005', '199002182019031003', 'Muhammad Rizky, S.Pd.I.', 'Guru PAI & Budi Pekerti', 'Guru Mapel', 'Pendidikan Agama Islam', 'PPPK'],
-          ['GTK-0006', '199107252020121006', 'Agus Pratama, S.Pd.', 'Guru PJOK', 'Guru Mapel', 'Pendidikan Jasmani', 'PPPK'],
-          ['GTK-0007', '199304102022212011', 'Nadia Putri Utami, S.Pd.', 'Guru Kelas I A', 'Guru Kelas', 'Kelas 1', 'PPPK'],
-          ['GTK-0008', '3542768669130042', 'Budi Santoso, S.Kom.', 'Operator & Tata Usaha', 'Tenaga Kependidikan', 'Administrasi & Dapodik', 'Honorer']
+          ['GTK-0001', '196805121992032004', 'Dra. Hj. Siti Aminah, M.Pd.', 'Kepala Sekolah', 'Pimpinan', 'Manajemen Sekolah', 'PNS', ''],
+          ['GTK-0002', '198103152006041008', 'Hendra Wijaya, S.Pd.SD.', 'Guru Kelas VI A', 'Guru Kelas', 'Kelas 6', 'PNS', ''],
+          ['GTK-0003', '198409222009032005', 'Rina Marlina, S.Pd.', 'Guru Kelas V A', 'Guru Kelas', 'Kelas 5', 'PNS', ''],
+          ['GTK-0004', '198711042014022001', 'Dewi Kartika, S.Pd.', 'Guru Kelas IV A', 'Guru Kelas', 'Kelas 4', 'PNS', ''],
+          ['GTK-0005', '199002182019031003', 'Muhammad Rizky, S.Pd.I.', 'Guru PAI & Budi Pekerti', 'Guru Mapel', 'Pendidikan Agama Islam', 'PPPK', ''],
+          ['GTK-0006', '199107252020121006', 'Agus Pratama, S.Pd.', 'Guru PJOK', 'Guru Mapel', 'Pendidikan Jasmani', 'PPPK', ''],
+          ['GTK-0007', '199304102022212011', 'Nadia Putri Utami, S.Pd.', 'Guru Kelas I A', 'Guru Kelas', 'Kelas 1', 'PPPK', ''],
+          ['GTK-0008', '3542768669130042', 'Budi Santoso, S.Kom.', 'Operator & Tata Usaha', 'Tenaga Kependidikan', 'Administrasi & Dapodik', 'Honorer', '']
         ]
       },
       {
         nama: 'Berita_Pengumuman',
-        header: ['ID_Konten', 'Tanggal_Publish', 'Kategori', 'Judul', 'Ringkasan', 'Isi_Lengkap', 'Penulis'],
+        header: ['ID_Konten', 'Tanggal_Publish', 'Kategori', 'Judul', 'Ringkasan', 'Isi_Lengkap', 'Penulis', 'URL_Foto'],
         kolomTeks: [1, 2],
         dummy: [
           [
@@ -83,7 +84,8 @@ function setupDatabaseSDN50OKU() {
             'Pembukaan PPDB Online SD Negeri 50 OKU Tahun Pelajaran Baru',
             'Pendaftaran Peserta Didik Baru (PPDB) SD Negeri 50 OKU kini dapat dilakukan secara daring melalui portal resmi sekolah.',
             'SD Negeri 50 OKU resmi membuka Penerimaan Peserta Didik Baru (PPDB) secara online untuk memudahkan orang tua calon siswa di wilayah Baturaja dan sekitarnya. Orang tua cukup mengisi formulir pada menu PPDB Online, menyimpan nomor registrasi harian, dan mencetak bukti pendaftaran untuk verifikasi berkas fisik (KK, Akta Kelahiran) di ruang panitia sekolah.',
-            'Panitia PPDB'
+            'Panitia PPDB',
+            ''
           ],
           [
             'NEWS-0002',
@@ -92,7 +94,8 @@ function setupDatabaseSDN50OKU() {
             'Siswa SD Negeri 50 OKU Raih Juara 1 OSN Matematika Tingkat Kabupaten OKU',
             'Prestasi membanggakan kembali ditorehkan siswa kelas V pada ajang Olimpiade Sains Nasional tingkat kabupaten.',
             'Alhamdulillah, ananda Farhan Al-Ghifari berhasil meraih peringkat pertama pada cabang Olimpiade Sains Nasional (OSN) bidang Matematika tingkat Kabupaten Ogan Komering Ulu. Kepala Sekolah menyampaikan apresiasi tinggi kepada guru pembina serta dukungan penuh dari orang tua siswa.',
-            'Tim Humas Sekolah'
+            'Tim Humas Sekolah',
+            ''
           ],
           [
             'NEWS-0003',
@@ -101,7 +104,8 @@ function setupDatabaseSDN50OKU() {
             'Jadwal Pelaksanaan Asesmen Sumatif Akhir Semester & Pembagian Rapor',
             'Informasi jadwal ujian akhir semester dan pengambilan buku rapor oleh orang tua/wali murid.',
             'Diberitahukan kepada seluruh wali murid kelas I hingga kelas VI bahwa Asesmen Sumatif Akhir Semester akan dilaksanakan pada minggu kedua bulan depan. Dimohon orang tua mendampingi jadwal belajar putra-putrinya di rumah dan memastikan kehadiran siswa tepat waktu pukul 07.15 WIB.',
-            'Bidang Kurikulum'
+            'Bidang Kurikulum',
+            ''
           ],
           [
             'NEWS-0004',
@@ -110,21 +114,22 @@ function setupDatabaseSDN50OKU() {
             'Implementasi Pembelajaran Digital Memanfaatkan Chromebook di SD Negeri 50 OKU',
             'Optimalisasi perangkat Chromebook bantuan pemerintah guna mendukung literasi digital siswa kelas tinggi.',
             'Dalam upaya meningkatkan literasi numerasi dan teknologi, SD Negeri 50 OKU rutin mengadakan sesi pembelajaran interaktif berbasis Chromebook. Siswa diajak mengenal simulasi ANBK serta kolaborasi tugas menggunakan akun belajar.id secara aman dan terbimbing.',
-            'Operator Sekolah'
+            'Operator Sekolah',
+            ''
           ]
         ]
       },
       {
         nama: 'Prestasi_Ekskul',
-        header: ['ID_Item', 'Tipe', 'Nama_Judul', 'Kategori_Tingkat', 'Peraih_Pembina', 'Keterangan_Jadwal'],
+        header: ['ID_Item', 'Tipe', 'Nama_Judul', 'Kategori_Tingkat', 'Peraih_Pembina', 'Keterangan_Jadwal', 'URL_Foto'],
         kolomTeks: [1],
         dummy: [
-          ['PE-0001', 'Prestasi', 'Juara 1 OSN Matematika SD', 'Kabupaten OKU', 'Farhan Al-Ghifari (Kelas 5A)', 'Diraih pada ajang OSN Tingkat Dinas Pendidikan Kab. OKU'],
-          ['PE-0002', 'Prestasi', 'Juara 2 FLS2N Tari Kreasi Tradisional', 'Kabupaten OKU', 'Tim Tari Melati SDN 50 OKU', 'Menampilkan Tari Kreasi Khas Sumatera Selatan'],
-          ['PE-0003', 'Prestasi', 'Juara 1 Lomba Cerdas Cermat PAI', 'Kecamatan Baturaja Timur', 'Regu Cerdas SDN 50 OKU', 'Mewakili kecamatan menuju tingkat kabupaten'],
-          ['PE-0004', 'Ekskul', 'Gerakan Pramuka Siaga & Penggalang', 'Wajib / Kepanduan', 'Pembina: Agus Pratama, S.Pd.', 'Setiap Sabtu, Pukul 14.30 - 16.30 WIB di Lapangan Sekolah'],
-          ['PE-0005', 'Ekskul', 'Seni Tari & Paduan Suara', 'Seni & Budaya', 'Pembina: Dewi Kartika, S.Pd.', 'Setiap Kamis, Pukul 14.00 - 15.30 WIB di Aula Sekolah'],
-          ['PE-0006', 'Ekskul', 'Tahfidz Al-Quran & Rohis Cilik', 'Keagamaan', 'Pembina: Muhammad Rizky, S.Pd.I.', 'Setiap Jumat, Pukul 13.30 - 15.00 WIB di Musholla Al-Ilmu']
+          ['PE-0001', 'Prestasi', 'Juara 1 OSN Matematika SD', 'Kabupaten OKU', 'Farhan Al-Ghifari (Kelas 5A)', 'Diraih pada ajang OSN Tingkat Dinas Pendidikan Kab. OKU', ''],
+          ['PE-0002', 'Prestasi', 'Juara 2 FLS2N Tari Kreasi Tradisional', 'Kabupaten OKU', 'Tim Tari Melati SDN 50 OKU', 'Menampilkan Tari Kreasi Khas Sumatera Selatan', ''],
+          ['PE-0003', 'Prestasi', 'Juara 1 Lomba Cerdas Cermat PAI', 'Kecamatan Baturaja Timur', 'Regu Cerdas SDN 50 OKU', 'Mewakili kecamatan menuju tingkat kabupaten', ''],
+          ['PE-0004', 'Ekskul', 'Gerakan Pramuka Siaga & Penggalang', 'Wajib / Kepanduan', 'Pembina: Agus Pratama, S.Pd.', 'Setiap Sabtu, Pukul 14.30 - 16.30 WIB di Lapangan Sekolah', ''],
+          ['PE-0005', 'Ekskul', 'Seni Tari & Paduan Suara', 'Seni & Budaya', 'Pembina: Dewi Kartika, S.Pd.', 'Setiap Kamis, Pukul 14.00 - 15.30 WIB di Aula Sekolah', ''],
+          ['PE-0006', 'Ekskul', 'Tahfidz Al-Quran & Rohis Cilik', 'Keagamaan', 'Pembina: Muhammad Rizky, S.Pd.I.', 'Setiap Jumat, Pukul 13.30 - 15.00 WIB di Musholla Al-Ilmu', '']
         ]
       },
       {
