@@ -1899,7 +1899,8 @@
             <button class="pill-btn" onclick="switchAdminTab('galeri', this)">Galeri</button>
             <button class="pill-btn" onclick="switchAdminTab('dokumen', this)">Dokumen</button>
             <button class="pill-btn" onclick="switchAdminTab('profil', this)">Profil Sekolah</button>
-            <button class="pill-btn" onclick="switchAdminTab('medsos', this)">Gambar Geser &amp; Media Sosial</button>
+            <button class="pill-btn" onclick="switchAdminTab('slider', this)">Gambar Geser</button>
+            <button class="pill-btn" onclick="switchAdminTab('medsos', this)">Link Media Sosial</button>
           </div>
 
           <!-- Admin Workspace Card -->
@@ -3067,7 +3068,7 @@
 
     function renderAdminMedsos() {
       var box = document.getElementById('admin-table-container');
-      if (!box || APP.adminTab !== 'medsos') { return; }
+      if (!box || (APP.adminTab !== 'medsos' && APP.adminTab !== 'slider')) { return; }
       var slides = APP.slides || [];
       var html = '<h3>Gambar geser (' + slides.length + ' dari 5)</h3>' +
         '<input type="file" id="slide-file" accept="image/*" class="form-control">' +
@@ -3079,7 +3080,8 @@
           '<span style="flex:1">' + esc(g.judul) + '</span>' +
           '<button type="button" class="btn btn-danger btn-sm" onclick="hapusSlide(\'' + esc(g.id) + '\')">Hapus</button></div>';
       });
-      html += '<h3 style="margin-top:24px;">Alamat media sosial</h3>';
+      if (APP.adminTab === 'slider') { box.innerHTML = html; return; }
+      html = '<h3 style="margin-bottom:12px;">Link media sosial</h3>';
       var links = document.querySelectorAll('.sosmed a');
       Array.prototype.forEach.call(links, function(a, i) {
         html += '<div class="form-group"><label class="form-label">' + esc(a.querySelector('div').firstChild.textContent) + '</label>' +
@@ -4338,7 +4340,7 @@
     }
 
     function loadAdminTabData(reset) {
-      var medsos = APP.adminTab === 'medsos';
+      var medsos = APP.adminTab === 'medsos' || APP.adminTab === 'slider';
       var bar = document.getElementById('admin-filter-bar');
       if (bar) { bar.style.display = medsos ? 'none' : ''; }
       if (medsos) {
