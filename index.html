@@ -1999,7 +1999,7 @@
        Tempel URL Web App (/exec) Anda di bawah ini agar semua pengunjung di
        Vercel/GitHub Pages otomatis terhubung ke Google Sheets tanpa pengaturan manual.
        ----------------------------------------------------------------------- */
-    var DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxezxZW3GTipCKNmmxUXDrv6V7OsGUJtURLgK7WVEsD66xFK6hIMmxx6TrT66EpAQJVKQ/exec';
+    var DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzDPRIVF3Sc9mRhHn45EkOPAqVivesTygTsyR_hYlEsFyr_lOro0W4AkFg0hryi5ICkKQ/exec';
 
     function resolveInitialGasApiUrl_() {
       if (DEFAULT_GAS_API_URL && String(DEFAULT_GAS_API_URL).trim() !== '') {
@@ -3093,7 +3093,7 @@
 
     function kirimMedsos(method, data, pesan) {
       runGas(method, [APP.adminPin, data], function(res) {
-        if (!res || !res.success) { showToast('Gagal menyimpan.', 'error'); return; }
+        if (!res || !res.success) { showToast((res && res.message) || 'Gagal menyimpan.', 'error'); return; }
         pakaiExtra(res);
         renderAdminMedsos();
         showToast(pesan);
