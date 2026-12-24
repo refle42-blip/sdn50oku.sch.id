@@ -1169,7 +1169,7 @@
     .slide{position:relative;flex:0 0 100%;scroll-snap-align:start;height:clamp(300px,42vw,500px);display:flex;align-items:flex-end}
     .slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .slide-text{position:relative;width:100%;padding:60px 24px 56px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.82))}
-    .slide-text h2{font-size:clamp(1.25rem,3.2vw,2.3rem);line-height:1.2;max-width:620px}
+    .slide-text h2{color:#fff;font-size:clamp(1.25rem,3.2vw,2.3rem);line-height:1.2;max-width:620px}
     .slide-text p{max-width:620px;margin:8px 0;font-size:.92rem}
     .slide-text button{background:none;border:0;color:#fff;text-decoration:underline;cursor:pointer;padding:0;font:inherit}
     .slider-dots{position:absolute;bottom:14px;left:0;right:0;display:flex;justify-content:center;gap:8px}
@@ -1899,6 +1899,7 @@
             <button class="pill-btn" onclick="switchAdminTab('galeri', this)">Galeri</button>
             <button class="pill-btn" onclick="switchAdminTab('dokumen', this)">Dokumen</button>
             <button class="pill-btn" onclick="switchAdminTab('profil', this)">Profil Sekolah</button>
+            <button class="pill-btn" onclick="switchAdminTab('medsos', this)">Gambar Geser &amp; Media Sosial</button>
           </div>
 
           <!-- Admin Workspace Card -->
@@ -1997,7 +1998,7 @@
        Tempel URL Web App (/exec) Anda di bawah ini agar semua pengunjung di
        Vercel/GitHub Pages otomatis terhubung ke Google Sheets tanpa pengaturan manual.
        ----------------------------------------------------------------------- */
-    var DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwyyMMvEGlkVi7hWo0C2oQdXEWc3dGkKZ4KQMnQ7gCElO_d8C68spMz7UYMITAZ3Yus/exec';
+    var DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxezxZW3GTipCKNmmxUXDrv6V7OsGUJtURLgK7WVEsD66xFK6hIMmxx6TrT66EpAQJVKQ/exec';
 
     function resolveInitialGasApiUrl_() {
       if (DEFAULT_GAS_API_URL && String(DEFAULT_GAS_API_URL).trim() !== '') {
@@ -3042,16 +3043,100 @@
     }
 
     var sliderTimer = null;
+    function slideUrl(id) {
+      return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w1600';
+    }
+
+    function pakaiExtra(res) {
+      APP.slides = res.slides || [];
+      APP.sosmed = res.sosmed || [];
+      var links = document.querySelectorAll('.sosmed a');
+      APP.sosmed.forEach(function(d, i) {
+        if (!links[i]) { return; }
+        if (d.url) { links[i].href = d.url; }
+        if (d.nama) { links[i].querySelector('small').textContent = d.nama; }
+      });
+      renderSlider();
+    }
+
+    function loadBerandaExtra(done) {
+      runGas('getBerandaExtra', [], function(res) {
+        if (res && res.success) { pakaiExtra(res); if (done) { done(); } }
+      }, function() {});
+    }
+
+    function renderAdminMedsos() {
+      var box = document.getElementById('admin-table-container');
+      if (!box || APP.adminTab !== 'medsos') { return; }
+      var slides = APP.slides || [];
+      var html = '<h3>Gambar geser (' + slides.length + ' dari 5)</h3>' +
+        '<input type="file" id="slide-file" accept="image/*" class="form-control">' +
+        '<input type="text" id="slide-judul" class="form-control" placeholder="Judul gambar (boleh kosong)" style="margin:8px 0;">' +
+        '<button type="button" class="btn btn-primary btn-sm" id="slide-btn" onclick="unggahSlide()">Unggah gambar</button>';
+      slides.forEach(function(g) {
+        html += '<div style="display:flex;gap:10px;align-items:center;margin-top:10px;">' +
+          '<img src="' + esc(slideUrl(g.id)) + '" alt="" style="width:96px;height:56px;object-fit:cover;border-radius:8px;">' +
+          '<span style="flex:1">' + esc(g.judul) + '</span>' +
+          '<button type="button" class="btn btn-danger btn-sm" onclick="hapusSlide(\'' + esc(g.id) + '\')">Hapus</button></div>';
+      });
+      html += '<h3 style="margin-top:24px;">Alamat media sosial</h3>';
+      var links = document.querySelectorAll('.sosmed a');
+      Array.prototype.forEach.call(links, function(a, i) {
+        html += '<div class="form-group"><label class="form-label">' + esc(a.querySelector('div').firstChild.textContent) + '</label>' +
+          '<input class="form-control sm-nama" placeholder="Nama akun" value="' + esc(a.querySelector('small').textContent) + '" style="margin-bottom:6px;">' +
+          '<input class="form-control sm-url" type="url" placeholder="https://..." value="' + esc(a.getAttribute('href')) + '"></div>';
+      });
+      box.innerHTML = html + '<button type="button" class="btn btn-primary btn-sm" onclick="simpanSosmed()">Simpan alamat</button>';
+    }
+
+    function kirimMedsos(method, data, pesan) {
+      runGas(method, [APP.adminPin, data], function(res) {
+        if (!res || !res.success) { showToast('Gagal menyimpan.', 'error'); return; }
+        pakaiExtra(res);
+        renderAdminMedsos();
+        showToast(pesan);
+      }, function(msg) {
+        showToast(msg, 'error');
+        var btn = document.getElementById('slide-btn');
+        if (btn) { btn.disabled = false; }
+      });
+    }
+
+    function unggahSlide() {
+      var file = document.getElementById('slide-file').files[0];
+      if (!file) { showToast('Pilih file gambar terlebih dahulu.', 'error'); return; }
+      var btn = document.getElementById('slide-btn');
+      btn.disabled = true;
+      compressImageFileToBase64_(file, 1600, false, function(err, p) {
+        if (err) { btn.disabled = false; showToast(err, 'error'); return; }
+        kirimMedsos('tambahSlideAdmin', { base64Data: p.base64Data, judul: getVal('slide-judul') }, 'Gambar ditambahkan.');
+      });
+    }
+
+    function hapusSlide(id) {
+      if (window.confirm('Hapus gambar ini?')) { kirimMedsos('hapusSlideAdmin', id, 'Gambar dihapus.'); }
+    }
+
+    function simpanSosmed() {
+      var nama = document.querySelectorAll('.sm-nama');
+      var url = document.querySelectorAll('.sm-url');
+      var daftar = Array.prototype.map.call(nama, function(n, i) { return { nama: n.value, url: url[i].value }; });
+      kirimMedsos('simpanSosmedAdmin', daftar, 'Alamat media sosial disimpan.');
+    }
+
     function renderSlider() {
       var track = document.getElementById('slider-track');
       var dots = document.getElementById('slider-dots');
       if (!track || !dots) { return; }
       var data = (APP.homeBerita || []).filter(function(b) { return b.urlFoto; }).slice(0, 5);
+      if (APP.slides && APP.slides.length) {
+        data = APP.slides.map(function(g) { return { urlFoto: slideUrl(g.id), judul: g.judul }; });
+      }
       var html = '';
       data.forEach(function(b) {
         html += '<div class="slide"><img src="' + esc(b.urlFoto) + '" alt="" onerror="this.style.display=\'none\'">' +
-          '<div class="slide-text"><h2>' + esc(b.judul) + '</h2><p>' + esc(b.ringkasan) + '</p>' +
-          '<button onclick="openBeritaDetailModal(\'' + esc(b.id) + '\', \'home\')">Baca lebih lanjut</button></div></div>';
+          '<div class="slide-text"><h2>' + esc(b.judul) + '</h2>' + (!b.id ? '</div></div>' : '<p>' + esc(b.ringkasan) + '</p>' +
+          '<button onclick="openBeritaDetailModal(\'' + esc(b.id) + '\', \'home\')">Baca lebih lanjut</button></div></div>');
       });
       if (!data.length) {
         html = '<div class="slide"><div class="slide-text"><h2>SD Negeri 50 OKU</h2><p>Tambahkan berita berfoto agar tampil di gambar geser ini.</p></div></div>';
@@ -4253,6 +4338,15 @@
     }
 
     function loadAdminTabData(reset) {
+      var medsos = APP.adminTab === 'medsos';
+      var bar = document.getElementById('admin-filter-bar');
+      if (bar) { bar.style.display = medsos ? 'none' : ''; }
+      if (medsos) {
+        document.getElementById('admin-load-more-wrap').style.display = 'none';
+        renderAdminMedsos();
+        loadBerandaExtra(renderAdminMedsos);
+        return;
+      }
       var tab = APP.adminTab;
       var toolbar = document.getElementById('admin-toolbar-left');
       var searchForm = document.getElementById('admin-search-form');
@@ -5594,6 +5688,7 @@
       });
 
       loadInitialData();
+      loadBerandaExtra();
     });
   </script>
 </body>
