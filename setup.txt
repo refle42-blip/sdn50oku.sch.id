@@ -3,6 +3,7 @@
  * FILE: setup.gs
  * PROYEK: Website Resmi SD Negeri 50 OKU (Ogan Komering Ulu)
  * DESKRIPSI: Script Inisialisasi Database & Safe Migrate (Non-Destruktif)
+ *            Mencakup 11 Sheet termasuk Statistik_Pengunjung & Media Sosial
  * CARA JALANKAN: Pilih fungsi 'setupDatabaseSDN50OKU' lalu klik 'Run'
  * ============================================================================
  */
@@ -12,6 +13,8 @@
  * Menerapkan Safe Migrate:
  * - Jika sheet sudah memiliki data (> 1 baris), data TIDAK AKAN dihapus/clear().
  * - Hanya baris header (baris 1) yang disinkronkan dengan skema terbaru.
+ * - Khusus Profil_Sekolah, key baru yang belum ada (seperti MEDSOS_*, MAPS_INFO,
+ *   FOTO_KEPSEK) akan ditambahkan otomatis di baris bawah tanpa menimpa data lama.
  * - Data dummy awal hanya diisi jika sheet benar-benar masih kosong.
  */
 function setupDatabaseSDN50OKU() {
@@ -23,6 +26,7 @@ function setupDatabaseSDN50OKU() {
 
     var waktuSekarang = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'dd/MM/yyyy HH:mm:ss');
     var tanggalHariIni = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'dd/MM/yyyy');
+    var tanggalIsoHariIni = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd');
     var laporan = [];
 
     // 1. Inisialisasi PIN Admin aman di ScriptProperties (tidak terekspos ke publik)
@@ -34,28 +38,37 @@ function setupDatabaseSDN50OKU() {
       laporan.push('ScriptProperties: PIN Admin sudah ada (dipertahankan).');
     }
 
-    // 2. Definisi skema 10 Sheet Database Portal SD Negeri 50 OKU
+    // Data default Profil_Sekolah termasuk Media Sosial, Lokasi Peta & Foto Kepsek
+    var profilDummyRows = [
+      ['NAMA_SEKOLAH', 'Nama Resmi Sekolah', 'SD Negeri 50 OKU', 'Kabupaten Ogan Komering Ulu, Sumatera Selatan', waktuSekarang],
+      ['TAGLINE', 'Slogan Sekolah', 'Cerdas, Berkarakter, Berprestasi, dan Berakhlak Mulia', 'Mewujudkan Generasi Emas Ogan Komering Ulu', waktuSekarang],
+      ['NPSN', 'NPSN & Akreditasi', '10604650', 'Terakreditasi A (Unggul)', waktuSekarang],
+      ['ALAMAT', 'Alamat Lengkap', 'Jl. Letnan Tukiran No. 279, Talang Jawa, Kec. Baturaja Barat, Kab. Ogan Komering Ulu, Sumatera Selatan 32112', 'Kode Pos 32112', waktuSekarang],
+      ['KONTAK', 'Kontak Resmi & Jam Layanan', 'Email: sdn50oku@sekolah.belajar.id | Telp: (0735) 324050', 'Senin - Sabtu, 07.00 - 13.30 WIB', waktuSekarang],
+      ['SAMBUTAN_KEPSEK', 'Sambutan Kepala Sekolah', 'Assalamualaikum Warahmatullahi Wabarakatuh. Selamat datang di portal resmi SD Negeri 50 OKU. Kehadiran website ini merupakan komitmen kami dalam menghadirkan layanan informasi pendidikan yang transparan, cepat, dan mudah diakses bagi peserta didik, orang tua, serta masyarakat Kabupaten Ogan Komering Ulu.', 'Dra. Hj. Siti Aminah, M.Pd. - Kepala Sekolah', waktuSekarang],
+      ['VISI', 'Visi Sekolah', 'Terwujudnya peserta didik SD Negeri 50 OKU yang beriman, bertakwa, unggul dalam prestasi akademik maupun non-akademik, berbudaya lingkungan, serta siap menghadapi era digital.', 'Visi Jangka Panjang 2024-2029', waktuSekarang],
+      ['MISI', 'Misi Sekolah', '1. Menanamkan nilai keimanan, ketakwaan, dan budi pekerti luhur dalam kehidupan sehari-hari.\n2. Melaksanakan pembelajaran aktif, kreatif, dan berbasis teknologi informasi.\n3. Mengembangkan bakat minat siswa melalui kegiatan ekstrakurikuler yang terarah.\n4. Membangun tata kelola sekolah yang transparan, akuntabel, dan bersinergi dengan wali murid.', '4 Pilar Utama Sekolah', waktuSekarang],
+      ['SEJARAH', 'Sejarah Singkat', 'SD Negeri 50 OKU berdiri sebagai salah satu sekolah dasar negeri rujukan di Kabupaten Ogan Komering Ulu. Sejak awal berdirinya, sekolah ini telah meluluskan ribuan alumni berprestasi yang berkontribusi di berbagai bidang serta terus bertransformasi mengikuti Kurikulum Merdeka.', 'Berdiri Sejak 1982', waktuSekarang],
+      ['FASILITAS', 'Fasilitas Sekolah', '12 Ruang Kelas Nyaman Berventilasi Baik | Perpustakaan Digital & Konvensional | Laboratorium Komputer & Chromebook | Musholla Al-Ilmu | Lapangan Upacara & Olahraga | Ruang UKS & Kantin Sehat', 'Sarana Prasarana Lengkap', waktuSekarang],
+      ['STRUKTUR_ORG', 'Struktur Organisasi', 'Kepala Sekolah: Dra. Hj. Siti Aminah, M.Pd. | Komite Sekolah: H. Ahmad Fauzi | Bendahara BOS: Rina Marlina, S.Pd. | Operator Sekolah: Budi Santoso, S.Kom. | Koordinator Kurikulum: Hendra Wijaya, S.Pd.SD.', 'Tahun Pelajaran Aktif', waktuSekarang],
+      ['STAT_SISWA', 'Total Siswa Aktif', '342', 'Siswa Kelas 1 sampai Kelas 6', waktuSekarang],
+      ['STAT_ROMBEL', 'Rombongan Belajar', '12', 'Rombel Aktif (A & B per Tingkat)', waktuSekarang],
+      ['FOTO_KEPSEK', 'Foto Kepala Sekolah', '', 'Pas Foto / Profil Kepala Sekolah', waktuSekarang],
+      ['MEDSOS_INSTAGRAM', 'Instagram Sekolah', 'sdn50_oku', 'https://www.instagram.com/sdn50_oku', waktuSekarang],
+      ['MEDSOS_TIKTOK', 'TikTok Sekolah', 'sd.negeri.50.oku8', 'https://www.tiktok.com/@sd.negeri.50.oku8', waktuSekarang],
+      ['MEDSOS_YOUTUBE', 'YouTube Sekolah', '@SDNEGERI50OKU', 'https://www.youtube.com/@SDNEGERI50OKU', waktuSekarang],
+      ['MEDSOS_X', 'Akun X (Resmi)', '@Kemdikdasmen', 'https://x.com/Kemdikdasmen', waktuSekarang],
+      ['MEDSOS_FACEBOOK', 'Facebook Sekolah', 'SD NEGERI 50 OKU', 'https://www.facebook.com/search/top?q=SD%20NEGERI%2050%20OKU', waktuSekarang],
+      ['MAPS_INFO', 'Lokasi & Peta Sekolah', 'Jl. Letnan Tukiran No. 279, Talang Jawa, Baturaja Barat', 'https://www.google.com/maps/search/?api=1&query=SD+Negeri+50+OKU+Jl.+Letnan+Tukiran+No.+279+Talang+Jawa+Baturaja+Barat', waktuSekarang]
+    ];
+
+    // 2. Definisi skema 11 Sheet Database Portal SD Negeri 50 OKU
     var skemaDatabase = [
       {
         nama: 'Profil_Sekolah',
         header: ['Key', 'Judul', 'Konten', 'Sub_Info', 'Terakhir_Update'],
         kolomTeks: [1],
-        dummy: [
-          ['NAMA_SEKOLAH', 'Nama Resmi Sekolah', 'SD Negeri 50 OKU', 'Kabupaten Ogan Komering Ulu, Sumatera Selatan', waktuSekarang],
-          ['TAGLINE', 'Slogan Sekolah', 'Cerdas, Berkarakter, Berprestasi, dan Berakhlak Mulia', 'Mewujudkan Generasi Emas Ogan Komering Ulu', waktuSekarang],
-          ['NPSN', 'NPSN & Akreditasi', '10604650', 'Terakreditasi A (Unggul)', waktuSekarang],
-          ['ALAMAT', 'Alamat Lengkap', 'Jl. Lintas Sumatera, Kec. Baturaja Timur, Kab. Ogan Komering Ulu, Sumatera Selatan 32111', 'Kode Pos 32111', waktuSekarang],
-          ['KONTAK', 'Kontak Resmi & Jam Layanan', 'Email: sdn50oku@sekolah.belajar.id | Telp: (0735) 324050', 'Senin - Sabtu, 07.00 - 13.30 WIB', waktuSekarang],
-          ['SAMBUTAN_KEPSEK', 'Sambutan Kepala Sekolah', 'Assalamualaikum Warahmatullahi Wabarakatuh. Selamat datang di portal resmi SD Negeri 50 OKU. Kehadiran website ini merupakan komitmen kami dalam menghadirkan layanan informasi pendidikan yang transparan, cepat, dan mudah diakses bagi peserta didik, orang tua, serta masyarakat Kabupaten Ogan Komering Ulu.', 'Dra. Hj. Siti Aminah, M.Pd. - Kepala Sekolah', waktuSekarang],
-          ['VISI', 'Visi Sekolah', 'Terwujudnya peserta didik SD Negeri 50 OKU yang beriman, bertakwa, unggul dalam prestasi akademik maupun non-akademik, berbudaya lingkungan, serta siap menghadapi era digital.', 'Visi Jangka Panjang 2024-2029', waktuSekarang],
-          ['MISI', 'Misi Sekolah', '1. Menanamkan nilai keimanan, ketakwaan, dan budi pekerti luhur dalam kehidupan sehari-hari.\n2. Melaksanakan pembelajaran aktif, kreatif, dan berbasis teknologi informasi.\n3. Mengembangkan bakat minat siswa melalui kegiatan ekstrakurikuler yang terarah.\n4. Membangun tata kelola sekolah yang transparan, akuntabel, dan bersinergi dengan wali murid.', '4 Pilar Utama Sekolah', waktuSekarang],
-          ['SEJARAH', 'Sejarah Singkat', 'SD Negeri 50 OKU berdiri sebagai salah satu sekolah dasar negeri rujukan di Kabupaten Ogan Komering Ulu. Sejak awal berdirinya, sekolah ini telah meluluskan ribuan alumni berprestasi yang berkontribusi di berbagai bidang serta terus bertransformasi mengikuti Kurikulum Merdeka.', 'Berdiri Sejak 1982', waktuSekarang],
-          ['FASILITAS', 'Fasilitas Sekolah', '12 Ruang Kelas Nyaman Berventilasi Baik | Perpustakaan Digital & Konvensional | Laboratorium Komputer & Chromebook | Musholla Al-Ilmu | Lapangan Upacara & Olahraga | Ruang UKS & Kantin Sehat', 'Sarana Prasarana Lengkap', waktuSekarang],
-          ['STRUKTUR_ORG', 'Struktur Organisasi', 'Kepala Sekolah: Dra. Hj. Siti Aminah, M.Pd. | Komite Sekolah: H. Ahmad Fauzi | Bendahara BOS: Rina Marlina, S.Pd. | Operator Sekolah: Budi Santoso, S.Kom. | Koordinator Kurikulum: Hendra Wijaya, S.Pd.SD.', 'Tahun Pelajaran Aktif', waktuSekarang],
-          ['STAT_SISWA', 'Total Siswa Aktif', '342', 'Siswa Kelas 1 sampai Kelas 6', waktuSekarang],
-          ['STAT_ROMBEL', 'Rombongan Belajar', '12', 'Rombel Aktif (A & B per Tingkat)', waktuSekarang],
-          ['FOTO_KEPSEK', 'Foto Kepala Sekolah', '', 'Pas Foto / Profil Kepala Sekolah', waktuSekarang]
-        ]
+        dummy: profilDummyRows
       },
       {
         nama: 'Direktori_GTK',
@@ -126,7 +139,7 @@ function setupDatabaseSDN50OKU() {
         dummy: [
           ['PE-0001', 'Prestasi', 'Juara 1 OSN Matematika SD', 'Kabupaten OKU', 'Farhan Al-Ghifari (Kelas 5A)', 'Diraih pada ajang OSN Tingkat Dinas Pendidikan Kab. OKU', ''],
           ['PE-0002', 'Prestasi', 'Juara 2 FLS2N Tari Kreasi Tradisional', 'Kabupaten OKU', 'Tim Tari Melati SDN 50 OKU', 'Menampilkan Tari Kreasi Khas Sumatera Selatan', ''],
-          ['PE-0003', 'Prestasi', 'Juara 1 Lomba Cerdas Cermat PAI', 'Kecamatan Baturaja Timur', 'Regu Cerdas SDN 50 OKU', 'Mewakili kecamatan menuju tingkat kabupaten', ''],
+          ['PE-0003', 'Prestasi', 'Juara 1 Lomba Cerdas Cermat PAI', 'Kecamatan Baturaja Barat', 'Regu Cerdas SDN 50 OKU', 'Mewakili kecamatan menuju tingkat kabupaten', ''],
           ['PE-0004', 'Ekskul', 'Gerakan Pramuka Siaga & Penggalang', 'Wajib / Kepanduan', 'Pembina: Agus Pratama, S.Pd.', 'Setiap Sabtu, Pukul 14.30 - 16.30 WIB di Lapangan Sekolah', ''],
           ['PE-0005', 'Ekskul', 'Seni Tari & Paduan Suara', 'Seni & Budaya', 'Pembina: Dewi Kartika, S.Pd.', 'Setiap Kamis, Pukul 14.00 - 15.30 WIB di Aula Sekolah', ''],
           ['PE-0006', 'Ekskul', 'Tahfidz Al-Quran & Rohis Cilik', 'Keagamaan', 'Pembina: Muhammad Rizky, S.Pd.I.', 'Setiap Jumat, Pukul 13.30 - 15.00 WIB di Musholla Al-Ilmu', '']
@@ -206,7 +219,7 @@ function setupDatabaseSDN50OKU() {
             'Perempuan',
             'Andi Saputra',
             '081278901234',
-            'Jl. Dr. M. Hatta No. 18, Kemalaraja, Baturaja Timur, OKU',
+            'Jl. Letnan Tukiran, Talang Jawa, Baturaja Barat, OKU',
             'Diterima',
             'Berkas lengkap dan memenuhi syarat usia. Silakan hadir daftar ulang membawa bukti cetak ini.'
           ],
@@ -219,7 +232,7 @@ function setupDatabaseSDN50OKU() {
             'Laki-laki',
             'Dedi Kurniawan',
             '085267894321',
-            'Perumahan Griya Ogan Permai Blok C4, Baturaja Timur, OKU',
+            'Perumahan Griya Ogan Permai Blok C4, Baturaja Barat, OKU',
             'Menunggu Verifikasi',
             'Pendaftaran berhasil diterima sistem. Sedang dalam antrean verifikasi panitia PPDB.'
           ]
@@ -247,11 +260,19 @@ function setupDatabaseSDN50OKU() {
         header: ['Tahun_Ajaran', 'Jumlah_Laki', 'Jumlah_Perempuan', 'Total_Murid', 'Rombel', 'Keterangan'],
         kolomTeks: [1],
         dummy: [
-          ['2021/2022', '142', '136', '278', '10', 'Pasca pandemi, peningkatan minat pendaftar zona Baturaja Timur'],
+          ['2021/2022', '142', '136', '278', '10', 'Pasca pandemi, peningkatan minat pendaftar zona Baturaja Barat'],
           ['2022/2023', '151', '144', '295', '11', 'Penambahan 1 rombongan belajar kelas rendah'],
           ['2023/2024', '160', '152', '312', '12', 'Implementasi penuh Kurikulum Merdeka & fasilitas Chromebook'],
           ['2024/2025', '168', '160', '328', '12', 'Peningkatan prestasi OSN dan FLS2N tingkat Kabupaten OKU'],
           ['2025/2026', '175', '167', '342', '12', 'Tahun ajaran berjalan dengan okupansi 12 rombel aktif']
+        ]
+      },
+      {
+        nama: 'Statistik_Pengunjung',
+        header: ['Tanggal', 'Jumlah_Kunjungan', 'Terakhir_Update'],
+        kolomTeks: [1, 2],
+        dummy: [
+          [tanggalIsoHariIni, '0', waktuSekarang]
         ]
       }
     ];
@@ -263,7 +284,13 @@ function setupDatabaseSDN50OKU() {
       laporan.push(hasil);
     }
 
-    // 4. Pastikan seluruh perubahan langsung tersinkronisasi ke Google Sheets
+    // 4. Safe Append khusus key Profil_Sekolah yang belum ada (misal MEDSOS_*, MAPS_INFO, FOTO_KEPSEK)
+    var profilSyncMsg = ensureMissingProfilKeys_(ss, profilDummyRows);
+    if (profilSyncMsg) {
+      laporan.push(profilSyncMsg);
+    }
+
+    // 5. Pastikan seluruh perubahan langsung tersinkronisasi ke Google Sheets
     SpreadsheetApp.flush();
 
     var ringkasan = '=== SETUP DATABASE SD NEGERI 50 OKU SELESAI ===\n' + laporan.join('\n');
@@ -286,13 +313,6 @@ function setupDatabaseSDN50OKU() {
  * Helper internal Safe Migrate (Non-Destruktif).
  * Memastikan sheet tersedia, header sesuai skema, format kolom teks terjaga,
  * dan DILARANG menghapus data pengguna jika baris data sudah ada.
- *
- * @param {Spreadsheet} ss - Objek Spreadsheet aktif
- * @param {string} namaSheet - Nama sheet tujuan
- * @param {Array<string>} header - Daftar judul kolom baris 1
- * @param {Array<Array<string>>} dataDummy - Baris data awal (hanya diisi jika kosong)
- * @param {Array<number>} kolomTeks - Indeks kolom berbasis 1 yang harus diformat teks ('@')
- * @return {string} Log status migrasi sheet
  */
 function safeMigrateSheet_(ss, namaSheet, header, dataDummy, kolomTeks) {
   var sheet = ss.getSheetByName(namaSheet);
@@ -314,13 +334,13 @@ function safeMigrateSheet_(ss, namaSheet, header, dataDummy, kolomTeks) {
   // Update header di baris pertama secara non-destruktif (tanpa clear() data)
   var headerRange = sheet.getRange(1, 1, 1, jumlahKolom);
   headerRange.setValues([header]);
-  headerRange.setBackground('#151b26');
-  headerRange.setFontColor('#00ffaa');
+  headerRange.setBackground('#00427a');
+  headerRange.setFontColor('#ffffff');
   headerRange.setFontWeight('bold');
   headerRange.setVerticalAlignment('middle');
   sheet.setFrozenRows(1);
 
-  // Format kolom angka penting (NIK, NISN, NIP, No HP) menjadi Teks Murni ('@')
+  // Format kolom angka penting (NIK, NISN, NIP, No HP, Tanggal ISO) menjadi Teks Murni ('@')
   if (kolomTeks && kolomTeks.length > 0) {
     var maxBarisFormat = Math.max(sheet.getMaxRows(), 200);
     for (var k = 0; k < kolomTeks.length; k++) {
@@ -334,10 +354,50 @@ function safeMigrateSheet_(ss, namaSheet, header, dataDummy, kolomTeks) {
   // Safe Migrate Check: JIKA data sudah ada (lastRow > 1), DILARANG menimpa atau menghapus!
   if (lastRow <= 1 && dataDummy && dataDummy.length > 0) {
     sheet.getRange(2, 1, dataDummy.length, jumlahKolom).setValues(dataDummy);
-    return '[BARU/DIISI] ' + namaSheet + ': Header dipasang & ' + dataDummy.length + ' data dummy awal ditambahkan.';
+    return '[BARU/DIISI] ' + namaSheet + ': Header dipasang & ' + dataDummy.length + ' data awal ditambahkan.';
   } else if (lastRow > 1) {
     return '[SAFE MIGRATE] ' + namaSheet + ': Data eksisting (' + (lastRow - 1) + ' baris) AMAN dipertahankan. Header disinkronkan.';
   } else {
     return '[SIAP] ' + namaSheet + ': Sheet ' + (statusBaru ? 'dibuat' : 'diperbarui') + ' dengan header terbaru.';
   }
+}
+
+/**
+ * Menambahkan key Profil_Sekolah baru (MEDSOS_*, MAPS_INFO, FOTO_KEPSEK)
+ * hanya jika belum ada di sheet eksisting, tanpa mengubah data yang sudah diisi Admin.
+ */
+function ensureMissingProfilKeys_(ss, profilRows) {
+  var sheet = ss.getSheetByName('Profil_Sekolah');
+  if (!sheet || !profilRows || profilRows.length === 0) {
+    return '';
+  }
+
+  var lastRow = sheet.getLastRow();
+  var existingKeys = {};
+  if (lastRow > 1) {
+    var keysCol = sheet.getRange(2, 1, lastRow - 1, 1).getDisplayValues();
+    for (var i = 0; i < keysCol.length; i++) {
+      var key = String(keysCol[i][0] || '').trim().toUpperCase();
+      if (key) {
+        existingKeys[key] = true;
+      }
+    }
+  }
+
+  var toAppend = [];
+  for (var j = 0; j < profilRows.length; j++) {
+    var rowKey = String(profilRows[j][0] || '').trim().toUpperCase();
+    if (rowKey && !existingKeys[rowKey]) {
+      toAppend.push(profilRows[j]);
+    }
+  }
+
+  if (toAppend.length > 0) {
+    var startRow = sheet.getLastRow() + 1;
+    var range = sheet.getRange(startRow, 1, toAppend.length, 5);
+    range.setNumberFormat('@');
+    range.setValues(toAppend);
+    return '[SYNC PROFIL] Menambahkan ' + toAppend.length + ' key baru (Medsos/Peta/Foto) ke Profil_Sekolah tanpa menimpa data lama.';
+  }
+  return '[SYNC PROFIL] Seluruh key Profil_Sekolah (termasuk Medsos & Peta) sudah lengkap.';
 }
